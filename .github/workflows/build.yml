@@ -1,0 +1,75 @@
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * *"   # daily 05:17 UTC (off the full hour, when GitHub queues are busiest)
+  workflow_dispatch:
+
+permissions:
+  contents: write   # commit refreshed data/github.json
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # A GitHub API hiccup must not take the site down: on failure the last committed data is used.
+      - name: Fetch GitHub activity
+        id: fetch
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/fetch-github.mjs
+
+      # Commit when the data changed, and once a week anyway, so the schedule never goes idle
+      # (GitHub switches off schedules after 60 days without repository activity).
+      - name: Commit data
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ "$(date -u +%u)" = "1" ] && git diff --quiet -- data/github.json; then
+            node -e "const f='data/github.json',fs=require('fs');const d=JSON.parse(fs.readFileSync(f));d.generatedAt=new Date().toISOString();fs.writeFileSync(f,JSON.stringify(d,null,2)+'\n')"
+          fi
+          if ! git diff --quiet -- data/github.json; then
+            git config user.name "website-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/github.json
+            git commit -m "data: GitHub activity $(date -u +%F)"
+            git pull --rebase --autostash
+            git push
+          fi
+
+      - name: Build
+        run: node scripts/build.mjs
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - name: Report a failed fetch
+        if: steps.fetch.outcome == 'failure'
+        run: echo "::warning::GitHub activity fetch failed; site built with the last committed data."
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
