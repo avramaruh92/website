@@ -89,7 +89,8 @@ function renderLinkedin(list) {
             </div>
             <p class="li-note">"Show post here" loads content from LinkedIn.</p>
           </article>`;
-      }).join('')}</div>`
+      }).join('')}</div>
+        <p class="li-more"><a class="text-link" href="${profile}/recent-activity/all/" target="_blank" rel="noopener me">More posts on LinkedIn &rarr;</a></p>`
     : `<div class="card li-empty"><p>I post about customer success, automation and remote CS roles.</p><a class="btn btn-primary" href="${profile}" target="_blank" rel="noopener me">Follow on LinkedIn</a></div>`;
   return `<section id="linkedin" class="band" aria-labelledby="linkedin-h">
       <div class="section-inner">

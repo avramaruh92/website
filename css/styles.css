@@ -189,6 +189,7 @@ strong { font-weight: 650; color: var(--ink); }
 .li-actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin-top: auto; }
 .li-embed { width: 100%; border: 0; border-radius: 8px; min-height: 520px; background: var(--band); }
 .li-note { font-size: .82rem; color: var(--muted); }
+.li-more { margin: 1.25rem 0 0; }
 .li-empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
 
 /* ============ Contact ============ */
