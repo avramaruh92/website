@@ -1,6 +1,6 @@
 // Builds the static site into _site/ from src/index.html and data/*.json. No dependencies.
 // Fails (exit 1) on invalid data, so a bad entry never reaches the live site: the last good deploy stays up.
-import { readFile, writeFile, mkdir, cp, rm, access } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, cp, rm, access, readdir } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
 const p = rel => new URL(rel, root);
@@ -101,6 +101,52 @@ function renderLinkedin(list) {
     </section>`;
 }
 
+// ---------- Guides ----------
+// Each src/guides/<slug>.html starts with a <!-- {json} --> meta block, then the article body (plain HTML).
+// "draft": true pages are checked but only built with DRAFTS=1 (local preview), never listed or deployed otherwise.
+const showDrafts = process.env.DRAFTS === '1';
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const guides = [];
+if (await exists('src/guides/')) {
+  for (const f of (await readdir(p('src/guides/'))).filter(f => f.endsWith('.html')).sort()) {
+    const where = `src/guides/${f}`;
+    const raw = await readFile(p(where), 'utf8');
+    const m = raw.match(/^<!--\s*(\{[\s\S]*?\})\s*-->\s*/);
+    if (!m) { errors.push(`${where}: must start with a <!-- {json} --> meta block`); continue; }
+    let meta;
+    try { meta = JSON.parse(m[1]); } catch { errors.push(`${where}: meta block is not valid JSON`); continue; }
+    const slug = f.slice(0, -'.html'.length);
+    if (!SLUG.test(slug)) errors.push(`${where}: file name must be lowercase-with-dashes`);
+    for (const k of ['title', 'description', 'level']) if (typeof meta[k] !== 'string' || !meta[k].trim()) errors.push(`${where}: ${k} is required`);
+    if (typeof meta.description === 'string' && meta.description.length > 200) errors.push(`${where}: description must be up to 200 characters`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.date || '') || isNaN(Date.parse(meta.date))) errors.push(`${where}: date must be YYYY-MM-DD`);
+    if (!Number.isInteger(meta.minutes) || meta.minutes < 1) errors.push(`${where}: minutes must be a whole number`);
+    if (meta.draft != null && typeof meta.draft !== 'boolean') errors.push(`${where}: draft must be true or false`);
+    if (meta.draft && !showDrafts) continue;
+    guides.push({ ...meta, slug, body: raw.slice(m[0].length) });
+  }
+}
+guides.sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+
+function renderGuides(list) {
+  if (!list.length) return '';
+  return `<section id="guides" aria-labelledby="guides-h">
+      <div class="section-inner">
+        <p class="section-label">Guides</p>
+        <h2 id="guides-h">n8n, Done Properly</h2>
+        <p class="lead">Patterns and traps from automations that run every day.</p>
+        <div class="guide-grid">${list.map(g => `
+          <a class="card guide-card" href="guides/${esc(g.slug)}/">
+            <span class="guide-kicker">${esc(g.level)} · ${esc(g.minutes)} min${g.draft ? ' · DRAFT' : ''}</span>
+            <span class="guide-title">${esc(g.title)}</span>
+            <span class="guide-desc">${esc(g.description)}</span>
+            <span class="text-link">Read the guide &rarr;</span>
+          </a>`).join('')}
+        </div>
+      </div>
+    </section>`;
+}
+
 if (errors.length) { console.error('Build stopped, invalid data:\n- ' + errors.join('\n- ')); process.exit(1); }
 
 // ---------- Page ----------
@@ -130,6 +176,8 @@ const vars = {
   BUILD_ID: now.getTime().toString(36),
   JSON_LD: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
   NAV_LINKEDIN: hasLinkedin ? '<li><a href="#linkedin">Posts</a></li>' : '',
+  NAV_GUIDES: guides.length ? '<li><a href="#guides">Guides</a></li>' : '',
+  GUIDES_SECTION: renderGuides(guides),
   GITHUB_SECTION: renderGithub(gh),
   // Apple's official badge when present (assets/badges/app-store-black.svg), else a plain button.
   APP_STORE_BADGE: (await exists('assets/badges/app-store-black.svg'))
@@ -149,8 +197,46 @@ await rm(p('_site/'), { recursive: true, force: true });
 await mkdir(p('_site/'), { recursive: true });
 await writeFile(p('_site/index.html'), html);
 for (const dir of ['css', 'js', 'assets']) await cp(p(dir + '/'), p(`_site/${dir}/`), { recursive: true });
+
+const guideTpl = guides.length ? await readFile(p('src/guide.html'), 'utf8') : '';
+for (const g of guides) {
+  const canonical = `${config.url}guides/${g.slug}/`;
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: g.title,
+    description: g.description,
+    datePublished: g.date,
+    url: canonical,
+    proficiencyLevel: g.level,
+    author: { '@type': 'Person', name: 'Avram Aruh', url: config.url },
+  };
+  const gv = {
+    TITLE: esc(g.title),
+    DESCRIPTION: esc(g.description),
+    CANONICAL: esc(canonical),
+    SITE_URL: esc(config.url),
+    BASE: '../../',
+    BUILD_ID: vars.BUILD_ID,
+    JSON_LD: JSON.stringify(ld).replace(/</g, '\\u003c'),
+    LEVEL: esc(g.level),
+    MINUTES: esc(g.minutes),
+    DATE_ISO: esc(g.date),
+    DATE: esc(fmtDate(g.date)),
+    YEAR: vars.YEAR,
+    BODY: g.body, // trusted HTML from the repo; inserted in the same pass, so its {{ }} text is never re-read
+  };
+  const page = guideTpl.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => {
+    if (!(k in gv)) throw new Error(`guide template: unknown placeholder ${m}`);
+    return gv[k];
+  });
+  await mkdir(p(`_site/guides/${g.slug}/`), { recursive: true });
+  await writeFile(p(`_site/guides/${g.slug}/index.html`), page);
+}
+
 await writeFile(p('_site/.nojekyll'), '');
 await writeFile(p('_site/robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${config.url}sitemap.xml\n`);
-await writeFile(p('_site/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${esc(config.url)}</loc><lastmod>${now.toISOString().slice(0, 10)}</lastmod></url></urlset>\n`);
+const sitemapUrls = [[config.url, now.toISOString().slice(0, 10)], ...guides.filter(g => !g.draft).map(g => [`${config.url}guides/${g.slug}/`, g.date])];
+await writeFile(p('_site/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemapUrls.map(([u, d]) => `<url><loc>${esc(u)}</loc><lastmod>${d}</lastmod></url>`).join('')}</urlset>\n`);
 if (await exists('CNAME')) await cp(p('CNAME'), p('_site/CNAME'));
-console.log(`built _site/ (${gh ? 'with' : 'without'} GitHub data, ${li.filter(e => !e.hidden).length} LinkedIn posts)`);
+console.log(`built _site/ (${gh ? 'with' : 'without'} GitHub data, ${li.filter(e => !e.hidden).length} LinkedIn posts, ${guides.length} guides${showDrafts ? ' incl. drafts' : ''})`);

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}} | Avram Aruh</title>
+  <meta name="description" content="{{DESCRIPTION}}">
+  <link rel="canonical" href="{{CANONICAL}}">
+  <meta name="theme-color" content="#F7F6F3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12161F" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="{{TITLE}}">
+  <meta property="og:description" content="{{DESCRIPTION}}">
+  <meta property="og:url" content="{{CANONICAL}}">
+  <meta property="og:image" content="{{SITE_URL}}assets/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="article:published_time" content="{{DATE_ISO}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="{{BASE}}assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{BASE}}css/styles.css?v={{BUILD_ID}}">
+  <script type="application/ld+json">{{JSON_LD}}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header id="nav">
+    <nav class="nav-inner" aria-label="Main">
+      <a href="{{BASE}}" class="nav-name">Avram Aruh</a>
+      <button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="{{BASE}}#about">About</a></li>
+        <li><a href="{{BASE}}#automation">Automation</a></li>
+        <li><a href="{{BASE}}#guides" class="active">Guides</a></li>
+        <li><a href="{{BASE}}#projects">Projects</a></li>
+        <li><a href="{{BASE}}#contact" class="nav-cta">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main">
+    <article class="guide section-inner">
+      <p class="section-label"><a href="{{BASE}}#guides">Guides</a> · n8n</p>
+      <h1>{{TITLE}}</h1>
+      <p class="guide-meta">{{LEVEL}} · {{MINUTES}} min read · <time datetime="{{DATE_ISO}}">{{DATE}}</time></p>
+      {{BODY}}
+      <aside class="card guide-cta" aria-label="Work with me">
+        <div>
+          <p class="guide-cta-h"><strong>Want this running across your team's workflows?</strong></p>
+          <p>I build n8n automation that keeps customer teams ahead of problems.</p>
+        </div>
+        <a class="btn btn-primary" href="{{BASE}}#contact">Get in touch</a>
+      </aside>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="section-inner footer-inner">
+      <p>© {{YEAR}} Avram Aruh</p>
+      <p class="muted"><a href="{{BASE}}">Back to the main page</a></p>
+    </div>
+  </footer>
+
+  <script src="{{BASE}}js/main.js?v={{BUILD_ID}}" defer></script>
+</body>
+</html>

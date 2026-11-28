@@ -1,0 +1,103 @@
+<!-- {
+  "title": "One error workflow for all of n8n, with alerts that actually reach you",
+  "description": "Set up a single n8n error workflow that posts the failed workflow, node, error and execution link to Slack, Google Chat, Discord or ntfy, and wire it to every workflow.",
+  "level": "Beginner",
+  "minutes": 7,
+  "date": "2026-11-28",
+  "draft": true
+} -->
+<p class="lead">A failed n8n execution is silent by default. You find out when someone asks why the report never arrived. Fix that once: one error workflow, wired to every other workflow, posting the workflow name, the failing node, the error and a link straight to the execution, to whatever chat your team already reads.</p>
+
+<figure class="flow" aria-label="Workflow diagram: any workflow fails, then Error Trigger, then Code node Build message, then HTTP Request Post alert">
+  <div class="flow-node flow-source"><span class="flow-kind">Any workflow</span>fails in production</div>
+  <div class="flow-node"><span class="flow-kind">Error Trigger</span>Catch the failure</div>
+  <div class="flow-node"><span class="flow-kind">Code</span>Build message</div>
+  <div class="flow-node"><span class="flow-kind">HTTP Request</span>Post alert</div>
+</figure>
+
+<h2>What you need</h2>
+<ul>
+  <li>n8n, cloud or self-hosted.</li>
+  <li>An incoming webhook URL from your chat tool: Slack, Google Chat, Discord or ntfy. Each one gives you a URL that accepts a POST and turns it into a message.</li>
+</ul>
+<p>The webhook URL is a password: anyone with it can post to your channel. Keep it out of screenshots and shared workflow exports.</p>
+
+<h2>1. Build the error workflow</h2>
+<p>Create a new workflow called <em>Error handler</em> with three nodes.</p>
+
+<h3>Error Trigger</h3>
+<p>Add it with default settings. It fires whenever a workflow that points to this handler fails in production.</p>
+
+<h3>Code node: Build message</h3>
+<p>Set <strong>Mode</strong> to <strong>Run Once for Each Item</strong>, paste the code, and set <code>TOOL</code> on the first line:</p>
+<pre><code>const TOOL = 'slack'; // 'slack', 'google-chat', 'discord' or 'ntfy'
+
+// Each tool writes bold text and links its own way.
+const md = TOOL === 'discord';
+const plain = TOOL === 'ntfy';
+const bold = s =&gt; plain ? s : md ? `**${s}**` : `*${s}*`;
+const link = (url, label) =&gt; plain ? url : md ? `[${label}](${url})` : `&lt;${url}|${label}&gt;`;
+
+// Handles both failure shapes: a node failed mid-run, or the trigger failed.
+const { execution = {}, trigger = {}, workflow = {} } = $json;
+const error = execution.error ?? trigger.error ?? {};
+const name = workflow.name || 'Unnamed workflow';
+const node = execution.lastNodeExecuted ?? error.node?.name ?? 'Trigger';
+const message = String(error.message ?? 'No error message').slice(0, 500);
+
+const lines = [
+  `${bold(name)} failed`,
+  `Node: ${node}`,
+  `Error: ${message}`,
+  execution.url
+    ? link(execution.url, 'Open the execution')
+    : 'No execution link: the trigger failed before the run started.',
+];
+
+return { json: { title: `${name} failed`, text: lines.join('\n'), url: execution.url ?? '' } };</code></pre>
+<p>Why a Code node: when a trigger fails (a schedule that can't start, a webhook that can't register), the Error Trigger sends a different shape. There is no execution ID and no link, and the details sit under <code>trigger</code> instead of <code>execution</code>. Expressions written for one shape print <em>undefined</em> for the other. The code covers both and formats the message for your tool.</p>
+
+<h3>HTTP Request: Post alert</h3>
+<p>Set <strong>Method</strong> to POST and <strong>URL</strong> to your webhook URL. The body depends on the tool:</p>
+<table>
+  <thead><tr><th scope="col">Tool</th><th scope="col">Body</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Slack</th><td>Send Body on, Body Content Type <strong>JSON</strong>, Specify Body <strong>Using Fields Below</strong>. One field: name <code>text</code>, value <code>{{ $json.text }}</code></td></tr>
+    <tr><th scope="row">Google Chat</th><td>Same as Slack: one JSON field, <code>text</code></td></tr>
+    <tr><th scope="row">Discord</th><td>Same, but name the field <code>content</code></td></tr>
+    <tr><th scope="row">ntfy</th><td>Body Content Type <strong>Raw</strong>, content type <code>text/plain</code>, body <code>{{ $json.text }}</code>. Add headers <code>Title</code> = <code>{{ $json.title }}</code> and <code>Click</code> = <code>{{ $json.url }}</code>, so tapping the notification opens the execution</td></tr>
+  </tbody>
+</table>
+<p>On Microsoft Teams, workflow webhooks expect an Adaptive Card instead of plain text. The pattern stays the same; only this body changes.</p>
+<p>In the node's <strong>Settings</strong> tab, turn on <strong>Retry On Fail</strong> with 3 tries and 5,000 ms between them. Chat webhooks accept about one message per second, so a burst of failures needs room to retry.</p>
+<p>Save, then <strong>publish</strong> the workflow. An error workflow only runs once it is published.</p>
+
+<h2>2. Wire it to every workflow</h2>
+<p>In each workflow, open <strong>Options</strong>, then <strong>Settings</strong>, set <strong>Error workflow</strong> to <em>Error handler</em>, and save. One handler serves as many workflows as you have.</p>
+<p>While you're in Settings, leave <strong>Save failed production executions</strong> on. The link in the message points to a saved execution; without one, there's nothing to open.</p>
+<p>Make this the first setting you touch on every new workflow, before the first node. A workflow without it fails silently.</p>
+
+<h2>3. Test it the right way</h2>
+<p>Running a workflow by hand in the editor never fires the Error Trigger. Only production executions do. So build a failure on purpose:</p>
+<ol>
+  <li>Create a workflow called <em>Error handler test</em>: a <strong>Schedule Trigger</strong> every minute, then a <strong>Stop and Error</strong> node with the message <em>Test failure</em>.</li>
+  <li>Set its error workflow to <em>Error handler</em> and publish it.</li>
+  <li>Wait for the alert and click the link. It should open the failed execution.</li>
+  <li>Unpublish and delete the test workflow.</li>
+</ol>
+<p>To tweak the message format without waiting for failures, pin sample data on the Error Trigger and run the handler by hand. The Code and HTTP Request nodes run normally.</p>
+
+<h2>The traps</h2>
+<ul>
+  <li><strong>Hand-typed JSON bodies break.</strong> A raw JSON body with an expression inside fails as soon as the error text contains a line break or a quote. <em>Using Fields Below</em> escapes the text for you.</li>
+  <li><strong>Posting as yourself means nobody pings you.</strong> Chat tools don't notify you about your own messages, so a native chat node signed in with your account delivers alerts you never hear about. A webhook posts as an app and notifies everyone in the channel, you included.</li>
+  <li><strong>Trigger failures have no link.</strong> Expect the "no execution link" line now and then. It means the workflow never started, which is worth knowing too.</li>
+  <li><strong>Unpublished means unprotected.</strong> If the handler isn't published, every failure stays silent and nothing tells you so.</li>
+</ul>
+
+<h2>Why it's built this way</h2>
+<ul>
+  <li><strong>One handler, every workflow.</strong> Change the message or the tool once and every alert follows.</li>
+  <li><strong>A plain HTTP Request over a native node.</strong> The same three nodes work with any tool that takes a webhook, and switching tools is one line plus one body field.</li>
+  <li><strong>Every message needs a decision.</strong> Only failures post. Quiet days stay quiet, so people keep reading the channel.</li>
+</ul>

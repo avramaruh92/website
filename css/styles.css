@@ -253,3 +253,51 @@ strong { font-weight: 650; color: var(--ink); }
 .app-credits dd { display: inline; margin: 0; font-weight: 600; color: var(--ink); }
 .app-credits a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .app-credits a:hover { color: var(--accent); }
+
+/* ---------- Guides: list on the main page ---------- */
+.guide-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.guide-card { display: flex; flex-direction: column; gap: .5rem; color: var(--ink); text-decoration: none; transition: border-color .2s, transform .15s; }
+.guide-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.guide-kicker { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+.guide-title { font-family: var(--font-display); font-weight: 650; font-size: 1.1rem; line-height: 1.35; }
+.guide-desc { color: var(--muted); font-size: .95rem; }
+.guide-card .text-link { margin-top: auto; padding-top: .25rem; color: var(--accent); }
+
+/* ---------- Guides: article page ---------- */
+.guide { max-width: 760px; }
+.guide .section-label a { color: inherit; text-decoration: none; }
+.guide .section-label a:hover { text-decoration: underline; }
+.guide h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 750; margin-bottom: .75rem; }
+.guide-meta { color: var(--muted); font-size: .92rem; margin-bottom: 2rem; }
+.guide .lead { margin: 0 0 2rem; }
+.guide h2 { font-size: clamp(1.35rem, 3vw, 1.6rem); margin: 2.75rem 0 .9rem; }
+.guide h3 { font-size: 1.1rem; margin: 1.75rem 0 .5rem; }
+.guide p { margin: 0 0 1rem; }
+.guide ul, .guide ol { margin: 0 0 1.25rem; padding-left: 1.4rem; display: grid; gap: .4rem; }
+.guide ul { list-style: disc; }
+.guide ol { list-style: decimal; }
+.guide li::marker { color: var(--accent); font-weight: 600; }
+.guide code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88em; background: var(--band); border: 1px solid var(--line); border-radius: 5px; padding: .08em .35em; overflow-wrap: anywhere; }
+.guide pre { background: var(--band); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; margin: 0 0 1.25rem; overflow-x: auto; line-height: 1.55; }
+.guide pre code { background: none; border: 0; padding: 0; font-size: .85rem; overflow-wrap: normal; white-space: pre; }
+.guide table { width: 100%; border-collapse: collapse; margin: 0 0 1.25rem; font-size: .95rem; }
+.guide th, .guide td { text-align: left; vertical-align: top; padding: .6rem .75rem; border-top: 1px solid var(--line); }
+.guide th { width: 34%; font-weight: 600; color: var(--ink); }
+.guide tr:last-child th, .guide tr:last-child td { border-bottom: 1px solid var(--line); }
+@media (max-width: 560px) { .guide th, .guide td { display: block; width: auto; padding: .35rem 0; border: 0; } .guide th { padding-top: .75rem; border-top: 1px solid var(--line); } }
+.guide-cta { margin-top: 3rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; }
+.guide-cta p { margin: 0; max-width: 46ch; color: var(--muted); }
+.guide-cta .guide-cta-h { margin-bottom: .35rem; }
+
+/* Node-chain diagram: a row of nodes on wide screens, a column on phones */
+.flow { display: flex; align-items: stretch; gap: 1.75rem; margin: 0 0 2.5rem; }
+.flow-node { position: relative; flex: 1 1 0; background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; padding: .7rem .8rem; font-weight: 600; font-size: .95rem; line-height: 1.35; box-shadow: var(--shadow); }
+.flow-node + .flow-node::before { content: ""; position: absolute; left: -1.5rem; top: 50%; width: 1.25rem; border-top: 2px solid var(--accent); }
+.flow-node + .flow-node::after { content: ""; position: absolute; left: -.45rem; top: calc(50% - 5px); border: 5px solid transparent; border-left-color: var(--accent); border-right: 0; }
+.flow-kind { display: block; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); margin-bottom: .2rem; }
+.flow-source { border-style: dashed; color: var(--muted); font-weight: 500; }
+@media (max-width: 640px) {
+  .flow { flex-direction: column; gap: 1.25rem; }
+  .flow-node + .flow-node::before { left: 1.25rem; top: -1.15rem; width: 0; height: .9rem; border-top: 0; border-left: 2px solid var(--accent); }
+  .flow-node + .flow-node::after { left: calc(1.25rem - 4px); top: -.4rem; border: 5px solid transparent; border-top-color: var(--accent); border-bottom: 0; }
+}
