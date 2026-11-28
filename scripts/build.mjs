@@ -47,19 +47,14 @@ function renderGithub(d) {
   const profile = httpsUrl(d.profileUrl, 'github.com') || 'https://github.com/avramaruh92';
   const legend = [0, 1, 2, 3, 4].map(l => `<span class="gh-sq l${l}"></span>`).join('');
 
-  return `<section id="building" aria-labelledby="building-h">
-      <div class="section-inner">
-        <p class="section-label">Building</p>
-        <h2 id="building-h">What I've Been Building</h2>
-        <p class="lead"><strong>${esc(Number(t.last30).toLocaleString('en-GB'))}</strong> contributions on GitHub in the last 30 days, <strong>${esc(Number(t.year).toLocaleString('en-GB'))}</strong> in the last year. Updated every day.</p>
+  return `<h3 class="sub-h">GitHub activity</h3>
+        <p class="gh-lead"><strong>${esc(Number(t.last30).toLocaleString('en-GB'))}</strong> contributions in the last 30 days, <strong>${esc(Number(t.year).toLocaleString('en-GB'))}</strong> in the last year. Updated every day.</p>
         <div class="card gh-card">
           <div class="gh-scroll">
             <svg class="gh-cal" viewBox="0 0 ${width} ${height}" role="img" aria-label="GitHub contribution calendar: ${esc(t.year)} contributions in the last year, ${esc(t.last30)} in the last 30 days">${monthText}${dayText}${rects}</svg>
           </div>
           <div class="gh-legend"><a href="${esc(profile)}" target="_blank" rel="noopener me">See it on GitHub &rarr;</a><span class="gh-scale" aria-hidden="true">Less ${legend} More</span></div>
-        </div>
-      </div>
-    </section>`;
+        </div>`;
 }
 
 // ---------- LinkedIn ----------
@@ -135,6 +130,10 @@ const vars = {
   JSON_LD: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
   NAV_LINKEDIN: hasLinkedin ? '<li><a href="#linkedin">Posts</a></li>' : '',
   GITHUB_SECTION: renderGithub(gh),
+  // Apple's official badge when present (assets/badges/app-store-black.svg), else a plain button.
+  APP_STORE_BADGE: (await exists('assets/badges/app-store-black.svg'))
+    ? '<img src="assets/badges/app-store-black.svg" alt="Download on the App Store" width="120" height="40">'
+    : '<span class="btn btn-primary">Download on the App Store</span>',
   LINKEDIN_SECTION: renderLinkedin(li),
   YEAR: String(now.getUTCFullYear()),
   UPDATED_ISO: now.toISOString(),
@@ -144,7 +143,6 @@ html = html.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => {
   if (!(k in vars)) throw new Error(`unknown placeholder ${m}`);
   return vars[k];
 });
-if (!gh) html = html.replace('<li><a href="#building">Building</a></li>', '');
 
 await rm(p('_site/'), { recursive: true, force: true });
 await mkdir(p('_site/'), { recursive: true });

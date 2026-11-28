@@ -34,8 +34,8 @@
       <ul class="nav-links" id="nav-links">
         <li><a href="#about">About</a></li>
         <li><a href="#experience">Experience</a></li>
-        <li><a href="#skills">Skills</a></li>
-        <li><a href="#building">Building</a></li>
+        <li><a href="#automation">Automation</a></li>
+        <li><a href="#projects">Projects</a></li>
         {{NAV_LINKEDIN}}
         <li><a href="#contact" class="nav-cta">Contact</a></li>
       </ul>
@@ -99,7 +99,7 @@
         <ol class="timeline">
           <li class="exp-entry">
             <div class="exp-meta">
-              <h3 class="exp-company">Infraspeak</h3>
+              <div class="exp-head"><span class="exp-logo"><img src="assets/logos/infraspeak.png" alt="" width="48" height="48" loading="lazy" decoding="async"></span><h3 class="exp-company"><a href="https://infraspeak.com/" target="_blank" rel="noopener">Infraspeak<span class="sr-only"> (company website, opens in a new tab)</span></a></h3></div>
               <p class="exp-role">Senior Customer Success Manager</p>
               <p class="exp-date"><time datetime="2025-01">Jan 2025</time> – Present · Porto</p>
             </div>
@@ -113,7 +113,7 @@
           </li>
           <li class="exp-entry">
             <div class="exp-meta">
-              <h3 class="exp-company">Microsoft</h3>
+              <div class="exp-head"><span class="exp-logo"><img src="assets/logos/microsoft.svg" alt="" width="48" height="48" loading="lazy" decoding="async"></span><h3 class="exp-company"><a href="https://www.microsoft.com/" target="_blank" rel="noopener">Microsoft<span class="sr-only"> (company website, opens in a new tab)</span></a></h3></div>
               <p class="exp-role">Customer Success Account Manager</p>
               <p class="exp-date"><time datetime="2024-02">Feb 2024</time> – <time datetime="2025-01">Jan 2025</time> · Portugal</p>
             </div>
@@ -124,7 +124,7 @@
           </li>
           <li class="exp-entry">
             <div class="exp-meta">
-              <h3 class="exp-company">Zyte</h3>
+              <div class="exp-head"><span class="exp-logo"><img src="assets/logos/zyte.png" alt="" width="48" height="48" loading="lazy" decoding="async"></span><h3 class="exp-company"><a href="https://www.zyte.com/" target="_blank" rel="noopener">Zyte<span class="sr-only"> (company website, opens in a new tab)</span></a></h3></div>
               <p class="exp-role">Customer Success Manager</p>
               <p class="exp-date"><time datetime="2022-08">Aug 2022</time> – <time datetime="2024-01">Jan 2024</time> · Ireland</p>
             </div>
@@ -136,7 +136,7 @@
           </li>
           <li class="exp-entry">
             <div class="exp-meta">
-              <h3 class="exp-company">WeWALK</h3>
+              <div class="exp-head"><h3 class="exp-company exp-company-wordmark"><a href="https://wewalk.io/" target="_blank" rel="noopener"><span class="exp-logo exp-logo-invert"><img src="assets/logos/wewalk.png" alt="WeWALK" width="120" height="21" decoding="async"></span><span class="sr-only"> (company website, opens in a new tab)</span></a></h3></div>
               <p class="exp-role">Global Customer Success Manager</p>
               <p class="exp-date"><time datetime="2021-10">Oct 2021</time> – <time datetime="2022-08">Aug 2022</time> · United Kingdom</p>
             </div>
@@ -150,11 +150,29 @@
     </section>
 
     <!-- ===== SKILLS ===== -->
-    <section id="skills" class="band" aria-labelledby="skills-h">
+    <section id="automation" class="band auto-section" aria-labelledby="auto-h">
+      <img class="auto-bg" src="assets/automation-flow-1600.jpg" srcset="assets/automation-flow-960.jpg 960w, assets/automation-flow-1600.jpg 1600w" sizes="(max-width: 760px) 100vw, 60vw" width="1600" height="892" alt="" aria-hidden="true" decoding="async" loading="lazy">
       <div class="section-inner">
-        <p class="section-label">Skills</p>
-        <h2 id="skills-h">Technical Differentiators</h2>
-        <p class="lead">Most CSMs don't build their own tooling. I do.</p>
+        <p class="section-label">Automation</p>
+        <h2 id="auto-h">I Automate My Own Book of Business</h2>
+        <p class="lead">Every signal from every tool lands on the right account and turns into a short list of actions. My time goes to customers, not dashboards.</p>
+        <div class="auto-grid">
+          <article class="card auto-card"><h3>Morning brief</h3><p>Today's meetings, renewal readiness and open approvals in one message.</p></article>
+          <article class="card auto-card"><h3>Weekly call plan</h3><p>Every Monday, a ranked list of who needs a call.</p></article>
+          <article class="card auto-card"><h3>Account matching</h3><p>One engine recognises every customer across every tool, typos included.</p></article>
+          <article class="card auto-card"><h3>Early warnings</h3><p>Tickets, survey responses and usage gaps flagged within minutes.</p></article>
+          <article class="card auto-card"><h3>Renewals on time</h3><p>Renewal tasks and call commitments tracked automatically. Nothing slips.</p></article>
+          <article class="card auto-card"><h3>AI drafts, my call</h3><p>AI prepares summaries and follow-ups. I approve what goes out.</p></article>
+        </div>
+        <h3 class="sub-h">How I build</h3>
+        <ul class="principles" aria-label="How I build">
+          <li>Human in the loop</li>
+          <li>Flag, never guess</li>
+          <li>Tested on real data</li>
+          <li>Reusable building blocks</li>
+          <li>Failures are loud</li>
+        </ul>
+        <h3 class="sub-h">Toolkit</h3>
         <div class="skills-grid">
           <div class="card">
             <h3>Automation &amp; APIs</h3>
@@ -187,8 +205,27 @@
       </div>
     </section>
 
-    <!-- ===== BUILDING (GitHub, generated daily) ===== -->
-    {{GITHUB_SECTION}}
+    <!-- ===== PROJECTS (Lafa + GitHub calendar, generated daily) ===== -->
+    <section id="projects" aria-labelledby="projects-h">
+      <div class="section-inner">
+        <p class="section-label">Projects</p>
+        <h2 id="projects-h">What We've Been Working On</h2>
+        <article class="card app-card">
+          <img class="app-icon" src="assets/apps/lafa-192.png" alt="Lafa app icon" width="96" height="96" loading="lazy" decoding="async">
+          <div class="app-body">
+            <p class="app-kicker">iOS app &middot; on the App Store since August 2026</p>
+            <h3 class="app-name">Lafa: Portuguese Verbs</h3>
+            <p>A verb-conjugation quiz for beginner (A1&ndash;A2) learners of European Portuguese. Short 10-question rounds drill each form until it becomes automatic, with a real example sentence and its English translation after every answer. Free.</p>
+            <a class="app-store" href="https://apps.apple.com/app/lafa-portuguese-verbs/id6794382182" target="_blank" rel="noopener">{{APP_STORE_BADGE}}</a>
+            <dl class="app-credits">
+              <div><dt>Developer</dt><dd>Avram Aruh</dd></div>
+              <div><dt>Product Manager</dt><dd><a href="https://www.linkedin.com/in/simgeicen/" target="_blank" rel="noopener">Simge Icen</a></dd></div>
+            </dl>
+          </div>
+        </article>
+        {{GITHUB_SECTION}}
+      </div>
+    </section>
 
     <!-- ===== LINKEDIN (generated from data/linkedin.json) ===== -->
     {{LINKEDIN_SECTION}}
