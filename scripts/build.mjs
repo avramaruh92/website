@@ -53,7 +53,7 @@ function renderGithub(d) {
           <div class="gh-scroll">
             <svg class="gh-cal" viewBox="0 0 ${width} ${height}" role="img" aria-label="GitHub contribution calendar: ${esc(t.year)} contributions in the last year, ${esc(t.last30)} in the last 30 days">${monthText}${dayText}${rects}</svg>
           </div>
-          <div class="gh-legend"><a href="${esc(profile)}" target="_blank" rel="noopener me">See it on GitHub &rarr;</a><span class="gh-scale" aria-hidden="true">Less ${legend} More</span></div>
+          <div class="gh-legend"><a href="${esc(profile)}" target="_blank" rel="noopener me">See it on GitHub</a><span class="gh-scale" aria-hidden="true">Less ${legend} More</span></div>
         </div>`;
 }
 
@@ -85,17 +85,16 @@ function renderLinkedin(list) {
             <p class="headline">${esc(title)}</p>
             <div class="li-actions">
               <button type="button" class="btn btn-ghost" data-li-embed="${esc(embed)}" data-li-title="${esc(title)}" hidden>Show post here</button>
-              <a class="text-link" href="${esc(httpsUrl(e.url, 'www.linkedin.com'))}" target="_blank" rel="noopener">Read on LinkedIn &rarr;</a>
+              <a class="text-link" href="${esc(httpsUrl(e.url, 'www.linkedin.com'))}" target="_blank" rel="noopener">Read on LinkedIn</a>
             </div>
             <p class="li-note">"Show post here" loads content from LinkedIn.</p>
           </article>`;
       }).join('')}</div>
-        <p class="li-more"><a class="text-link" href="${profile}/recent-activity/all/" target="_blank" rel="noopener me">More posts on LinkedIn &rarr;</a></p>`
+        <p class="li-more"><a class="text-link" href="${profile}/recent-activity/all/" target="_blank" rel="noopener me">More posts on LinkedIn</a></p>`
     : `<div class="card li-empty"><p>I post about customer success, automation and remote CS roles.</p><a class="btn btn-primary" href="${profile}" target="_blank" rel="noopener me">Follow on LinkedIn</a></div>`;
-  return `<section id="linkedin" class="band" aria-labelledby="linkedin-h">
+  return `<section id="linkedin" aria-labelledby="linkedin-h">
       <div class="section-inner">
-        <p class="section-label">LinkedIn</p>
-        <h2 id="linkedin-h">Latest Posts</h2>
+        <h2 id="linkedin-h">Latest posts</h2>
         ${body}
       </div>
     </section>`;
@@ -132,15 +131,14 @@ function renderGuides(list) {
   if (!list.length) return '';
   return `<section id="guides" aria-labelledby="guides-h">
       <div class="section-inner">
-        <p class="section-label">Guides</p>
-        <h2 id="guides-h">n8n, Done Properly</h2>
+        <h2 id="guides-h">n8n, done properly</h2>
         <p class="lead">Patterns and traps from automations that run every day.</p>
         <div class="guide-grid">${list.map(g => `
           <a class="card guide-card" href="guides/${esc(g.slug)}/">
-            <span class="guide-kicker">${esc(g.level)} · ${esc(g.minutes)} min${g.draft ? ' · DRAFT' : ''}</span>
+            <span class="guide-kicker">${esc(g.level)}, ${esc(g.minutes)} min read${g.draft ? ', draft' : ''}</span>
             <span class="guide-title">${esc(g.title)}</span>
             <span class="guide-desc">${esc(g.description)}</span>
-            <span class="text-link">Read the guide &rarr;</span>
+            <span class="guide-more">Read the guide</span>
           </a>`).join('')}
         </div>
       </div>

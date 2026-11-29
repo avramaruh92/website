@@ -6,8 +6,8 @@
   <title>{{TITLE}} | Avram Aruh</title>
   <meta name="description" content="{{DESCRIPTION}}">
   <link rel="canonical" href="{{CANONICAL}}">
-  <meta name="theme-color" content="#F7F6F3" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#12161F" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F4F5F8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141720" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="article">
   <meta property="og:title" content="{{TITLE}}">
   <meta property="og:description" content="{{DESCRIPTION}}">
@@ -18,6 +18,7 @@
   <meta property="article:published_time" content="{{DATE_ISO}}">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="{{BASE}}assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="{{BASE}}assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{BASE}}css/styles.css?v={{BUILD_ID}}">
   <script type="application/ld+json">{{JSON_LD}}</script>
 </head>
@@ -32,6 +33,7 @@
       </button>
       <ul class="nav-links" id="nav-links">
         <li><a href="{{BASE}}#about">About</a></li>
+        <li><a href="{{BASE}}#experience">Experience</a></li>
         <li><a href="{{BASE}}#automation">Automation</a></li>
         <li><a href="{{BASE}}#guides" class="active">Guides</a></li>
         <li><a href="{{BASE}}#projects">Projects</a></li>
@@ -42,9 +44,9 @@
 
   <main id="main">
     <article class="guide section-inner">
-      <p class="section-label"><a href="{{BASE}}#guides">Guides</a> · n8n</p>
+      <p class="guide-crumb"><a href="{{BASE}}#guides">Guides</a> / n8n</p>
       <h1>{{TITLE}}</h1>
-      <p class="guide-meta">{{LEVEL}} · {{MINUTES}} min read · <time datetime="{{DATE_ISO}}">{{DATE}}</time></p>
+      <p class="guide-meta">{{LEVEL}}, {{MINUTES}} min read, <time datetime="{{DATE_ISO}}">{{DATE}}</time></p>
       {{BODY}}
       <aside class="card guide-cta" aria-label="Work with me">
         <div>
