@@ -1,0 +1,94 @@
+<!-- {
+  "title": "Why your fields disappear in n8n, and how to keep them",
+  "description": "A field you set three nodes ago is suddenly undefined. The four usual causes in n8n, how to find the node that dropped it, and the fixes that keep your data intact.",
+  "level": "Intermediate",
+  "minutes": 8,
+  "date": "2026-11-29",
+  "draft": true
+} -->
+<p class="lead">You set a field three nodes ago. Now it's <em>undefined</em>, and the data looks wrong. It almost never is. In n8n, fields go missing for four reasons, and each one has a clean fix.</p>
+
+<p>The example uses <a href="https://jsonplaceholder.typicode.com/" rel="noopener" target="_blank">JSONPlaceholder</a>, a free fake API, so you can rebuild every step without an account: fetch a few posts, then fetch each post's author.</p>
+
+<figure class="flow" aria-label="Workflow diagram: Manual Trigger, Get posts, Get author, Combine">
+  <div class="flow-node"><span class="flow-kind">Manual Trigger</span>Start</div>
+  <div class="flow-node"><span class="flow-kind">HTTP Request</span>Get posts</div>
+  <div class="flow-node"><span class="flow-kind">HTTP Request</span>Get author</div>
+  <div class="flow-node"><span class="flow-kind">Code</span>Combine</div>
+</figure>
+
+<h2>Set up the example</h2>
+<ol>
+  <li><strong>Get posts:</strong> HTTP Request, GET <code>https://jsonplaceholder.typicode.com/posts?_limit=3</code>. The answer is a list, so n8n turns it into three items, each with <code>id</code>, <code>userId</code>, <code>title</code> and <code>body</code>.</li>
+  <li><strong>Get author:</strong> HTTP Request, GET <code>https://jsonplaceholder.typicode.com/users/{{ $json.userId }}</code>. It runs once per post.</li>
+</ol>
+<p>Run it and open <em>Get author</em>'s output. The authors are there. The post titles are gone.</p>
+
+<h2>Cause 1: the node only outputs its own result</h2>
+<p>HTTP Request, Google Docs, Google Drive and most app nodes replace each item with what they fetched. Whatever came in is not passed along. This is the most common cause by far, and it looks exactly like a data problem.</p>
+<p><strong>Fix:</strong> bring the earlier data back right after the node. Add a Code node, <em>Combine</em>, in <strong>Run Once for All Items</strong> mode:</p>
+<pre><code>return $input.all().map((item, i) =&gt; {
+  const post = $('Get posts').itemMatching(i).json; // the post that produced this author
+  const author = item.json;
+
+  return {
+    json: {
+      postId: post.id,
+      title: post.title,
+      authorId: author.id,
+      authorName: author.name,
+      authorEmail: author.email,
+    },
+  };
+});</code></pre>
+<p><code>itemMatching(i)</code> follows n8n's item links back to the item in <em>Get posts</em> that produced item <code>i</code> here. It doesn't rely on the order of a list, so it stays right even if an earlier node skipped an item.</p>
+<p>No code? A <strong>Merge</strong> node does the same: connect <em>Get posts</em> to input 1 and <em>Get author</em> to input 2, set <strong>Mode</strong> to <strong>Combine</strong> and <strong>Combine By</strong> to <strong>Matching Fields</strong>, matching <code>userId</code> in input 1 to <code>id</code> in input 2. Then read cause 2 before you trust the result.</p>
+
+<h2>Cause 2: two objects, one field name</h2>
+<p>Posts and authors both have an <code>id</code>. Combine them the quick way and one silently overwrites the other:</p>
+<pre><code>const merged = { ...post, ...author };
+// merged.id is now the author's id. The post's id is gone, with no error.</code></pre>
+<p>The Merge node does the same by default: when field values clash, input 2 wins. And it isn't only <code>id</code>. Two APIs can both send <code>name</code>, <code>status</code> or <code>createdAt</code>, meaning different things.</p>
+<p><strong>Fix:</strong> never spread two API objects into one. Pick each field and give it a name that says where it came from, as the Combine code above does: <code>postId</code>, <code>authorId</code>. In a Merge node, open <strong>Options</strong>, then <strong>Clash Handling</strong>, and choose <strong>Always Add Input Number to Field Names</strong>, so both versions survive.</p>
+
+<h2>Cause 3: your own code reshaped the item</h2>
+<p>A Code node returns exactly what you build, nothing more. Building a fresh object to add one field drops every other field:</p>
+<pre><code>// Meant to add a flag. Actually keeps only two fields.
+return $input.all().map(item =&gt; ({
+  json: { id: item.json.id, isLong: item.json.body.length &gt; 150 },
+}));</code></pre>
+<p>The sneakier version sits in the middle of the code: a <code>.map()</code> that keeps only the fields one step needed, long before the <code>return</code> you're staring at.</p>
+<p><strong>Fix:</strong> when you mean to add, start from the original item:</p>
+<pre><code>return $input.all().map(item =&gt; ({
+  json: { ...item.json, isLong: item.json.body.length &gt; 150 },
+}));</code></pre>
+<p>When you really want a slim item, slim it once, at the end, on purpose. Every step that needs a field later then still has it.</p>
+
+<h2>Cause 4: reading the wrapper instead of the data</h2>
+<p>Every n8n item is wrapped: <code>{ json: { ... } }</code>. When you read items in a Code node, the fields sit one level down:</p>
+<pre><code>$input.all().map(item =&gt; item.title);      // undefined for every item
+$input.all().map(item =&gt; item.json.title); // the titles</code></pre>
+<p>The output side is forgiving: a Code node adds the <code>json</code> wrapper for you if you leave it out. The input side never is.</p>
+<p>A related trap: a Code node in <strong>Run Once for All Items</strong> mode that returns a single object turns ten items into one. If the item count drops, check the mode first.</p>
+
+<h2>Find the node that dropped it</h2>
+<ol>
+  <li>Open the execution and click through the nodes from the start. Find the <em>first</em> node whose output no longer has the field.</li>
+  <li>Is it an app or HTTP Request node? Cause 1.</li>
+  <li>Did the field come back with a different value? Cause 2.</li>
+  <li>Is it a Code node? Read every transform in it, not just the <code>return</code>. Cause 3 or 4.</li>
+</ol>
+
+<h2>The traps around it</h2>
+<ul>
+  <li><strong>"Node hasn't been executed".</strong> You referenced a node that didn't run in this execution: it sits on another branch, or it received zero items. Nodes that look connected on the canvas aren't always connected in the graph. Join branches with a Merge node instead of referencing across them.</li>
+  <li><strong>Hand-typed node names.</strong> A copied name can carry an invisible character, and the reference fails although it looks identical. Drag fields in from the input panel instead of typing <code>$('...')</code>.</li>
+  <li><strong>Swapped nodes.</strong> After replacing a node, search every Code node for the old name. A missed reference only fails at the next run.</li>
+</ul>
+
+<h2>Why it's built this way</h2>
+<ul>
+  <li><strong>Explicit names beat clever merges.</strong> <code>postId</code> and <code>authorId</code> can't collide, and anyone reading the workflow knows where each value came from.</li>
+  <li><strong>Follow the item links, not the order.</strong> <code>itemMatching</code> and Merge by matching fields keep working when a step filters or reorders items.</li>
+  <li><strong>Debug from the first missing node.</strong> The cause is almost always there, not in the data.</li>
+</ul>
