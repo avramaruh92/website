@@ -163,7 +163,7 @@ const jsonLd = {
     address: { '@type': 'PostalAddress', addressLocality: 'Porto', addressCountry: 'PT' },
     url: config.url,
     image: config.url + 'assets/avram-aruh-800.webp',
-    email: 'mailto:avram.aruh@gmail.com',
+    email: 'mailto:hello@avramaruh.dev',
     sameAs: ['https://www.linkedin.com/in/avram-aruh', 'https://github.com/avramaruh92'],
     knowsAbout: ['Customer Success', 'Account Management', 'Net Revenue Retention', 'Customer Onboarding', 'n8n', 'REST APIs', 'Python', 'AI-enabled workflows'],
   },
