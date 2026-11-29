@@ -301,3 +301,8 @@ strong { font-weight: 650; color: var(--ink); }
   .flow-node + .flow-node::before { left: 1.25rem; top: -1.15rem; width: 0; height: .9rem; border-top: 0; border-left: 2px solid var(--accent); }
   .flow-node + .flow-node::after { left: calc(1.25rem - 4px); top: -.4rem; border: 5px solid transparent; border-top-color: var(--accent); border-bottom: 0; }
 }
+/* Longer chains (6+ nodes) always stack: a row would squeeze the node names */
+.flow-long { flex-direction: column; gap: 1.1rem; max-width: 380px; }
+.flow-long .flow-node { padding: .55rem .8rem; }
+.flow-long .flow-node + .flow-node::before { left: 1.25rem; top: -1.05rem; width: 0; height: .8rem; border-top: 0; border-left: 2px solid var(--accent); }
+.flow-long .flow-node + .flow-node::after { left: calc(1.25rem - 4px); top: -.4rem; border: 5px solid transparent; border-top-color: var(--accent); border-bottom: 0; }

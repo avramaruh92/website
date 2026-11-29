@@ -1,0 +1,117 @@
+<!-- {
+  "title": "Polling APIs safely in n8n: checkpoints, empty runs and the test-run trap",
+  "description": "Build an n8n poller that never misses or repeats an item: a checkpoint in a Data Table, a window that can't leave gaps, and test runs that can't consume real data.",
+  "level": "Intermediate",
+  "minutes": 9,
+  "date": "2026-11-29",
+  "draft": true
+} -->
+<p class="lead">Triggers are great until the source changes under you, or until you can't set one up at all. A poller works every time: ask the API what's new on a schedule. Done badly, it misses items, repeats them, or quietly eats your data every time you test it. Done properly, it's one small workflow you can copy for every API.</p>
+
+<p>The example polls a public GitHub repository for new issues and posts each run's new ones to chat. Swap the API and the pattern stays the same.</p>
+
+<figure class="flow flow-long" aria-label="Workflow diagram: Schedule Trigger, Get checkpoint, Set window, Fetch issues, Keep new issues, Post alert, Save checkpoint">
+  <div class="flow-node"><span class="flow-kind">Schedule</span>Every 15 min</div>
+  <div class="flow-node"><span class="flow-kind">Data Table</span>Get checkpoint</div>
+  <div class="flow-node"><span class="flow-kind">Code</span>Set window</div>
+  <div class="flow-node"><span class="flow-kind">HTTP Request</span>Fetch issues</div>
+  <div class="flow-node"><span class="flow-kind">Code</span>Keep new issues</div>
+  <div class="flow-node"><span class="flow-kind">HTTP Request</span>Post alert</div>
+  <div class="flow-node"><span class="flow-kind">Data Table</span>Save checkpoint</div>
+</figure>
+
+<h2>The three rules</h2>
+<ol>
+  <li><strong>The checkpoint is the time the run started</strong>, not the time it finished. Anything created mid-run belongs to the next window, so nothing falls between two runs.</li>
+  <li><strong>Save the checkpoint last.</strong> If posting fails, the checkpoint stays put and the next run retries the same window.</li>
+  <li><strong>Test runs never save it.</strong> Otherwise every test consumes the items your production run was waiting for.</li>
+</ol>
+
+<h2>1. Create the checkpoint table</h2>
+<p>In n8n, create a Data Table called <code>poll_checkpoints</code> with two text columns: <code>name</code> and <code>last_checked</code>. One table serves every poller you build; each one uses its own <code>name</code>.</p>
+<p>Why not workflow static data: it isn't saved in test runs, n8n flags it as unreliable at high frequency, and you can't see or edit it. A table row you can read, fix, and set back by hand to replay a window.</p>
+
+<h2>2. Build the workflow</h2>
+
+<h3>Schedule Trigger: Every 15 min</h3>
+<p>Every 15 minutes is four calls an hour, well under GitHub's 60 unauthenticated calls per hour.</p>
+
+<h3>Data Table: Get checkpoint</h3>
+<p>Operation <strong>Get</strong>, table <code>poll_checkpoints</code>, one condition: <code>name</code> Equals <code>github-issues</code>. In the node's <strong>Settings</strong>, turn on <strong>Always Output Data</strong>. On the very first run there is no row yet, and without this setting the workflow would stop right here.</p>
+
+<h3>Code: Set window</h3>
+<p><strong>Run Once for All Items</strong> mode:</p>
+<pre><code>const row = $input.first().json;
+const runStartedAt = new Date().toISOString();
+// First run: look back one hour instead of fetching everything.
+const lastChecked = row.last_checked || new Date(Date.now() - 3600 * 1000).toISOString();
+
+return [{ json: { runStartedAt, lastChecked } }];</code></pre>
+<p>This node fixes the window once. Every later node reads it from here, so the edges can't drift during the run.</p>
+
+<h3>HTTP Request: Fetch issues</h3>
+<table>
+  <tbody>
+    <tr><th scope="row">Method / URL</th><td>GET <code>https://api.github.com/repos/OWNER/REPO/issues</code></td></tr>
+    <tr><th scope="row">Query parameters</th><td><code>state</code> = <code>all</code>, <code>since</code> = <code>{{ $json.lastChecked }}</code>, <code>per_page</code> = <code>100</code></td></tr>
+    <tr><th scope="row">Headers</th><td><code>Accept</code> = <code>application/vnd.github+json</code>, <code>User-Agent</code> = <code>n8n-poller</code> (GitHub rejects requests without one)</td></tr>
+    <tr><th scope="row">Settings</th><td><strong>Always Output Data</strong> on</td></tr>
+  </tbody>
+</table>
+<p>Always Output Data matters on quiet days: an empty answer would otherwise produce zero items, and a node with zero items stops the chain before the checkpoint is saved.</p>
+
+<h3>Code: Keep new issues</h3>
+<p><strong>Run Once for All Items</strong> again:</p>
+<pre><code>const { runStartedAt, lastChecked } = $('Set window').first().json;
+const from = Date.parse(lastChecked);
+const to = Date.parse(runStartedAt);
+
+const fetched = $input.all().map(item =&gt; item.json).filter(i =&gt; i.id); // drops the empty item
+const issues = fetched
+  .filter(i =&gt; !i.pull_request) // this endpoint returns pull requests too
+  .filter(i =&gt; {
+    const created = Date.parse(i.created_at);
+    return created &gt;= from &amp;&amp; created &lt; to; // new in this window, not just updated
+  });
+
+const lines = issues.map(i =&gt; `#${i.number} ${i.title} ${i.html_url}`);
+if (fetched.length === 100) lines.push('A full page came back: some issues may be missing. Add pagination.');
+
+return [{ json: { count: issues.length, text: `New issues:\n${lines.join('\n')}` } }];</code></pre>
+<p>It always returns exactly one item, even when nothing is new. That keeps the rest of the workflow simple.</p>
+
+<h3>IF: Anything new?</h3>
+<p>Condition: <code>{{ $json.count }}</code> is greater than <code>0</code>. Connect the <strong>true</strong> output to <em>Post alert</em>. Connect the <strong>false</strong> output straight to the next step, <em>Production only</em>.</p>
+
+<h3>HTTP Request: Post alert</h3>
+<p>Post <code>{{ $json.text }}</code> to your chat webhook, exactly as in <a href="../n8n-error-workflow-alerts/">the error workflow guide</a>. Connect its output to <em>Production only</em> as well. Both IF branches now meet in the same node, and only one of them runs each time.</p>
+
+<h3>Filter: Production only</h3>
+<p>Condition: <code>{{ $execution.mode }}</code> is equal to <code>production</code>. Manual runs in the editor have the mode <code>test</code> and stop here.</p>
+
+<h3>Data Table: Save checkpoint</h3>
+<p>Operation <strong>Upsert</strong>, table <code>poll_checkpoints</code>, matching on <code>name</code> = <code>github-issues</code>. Set <code>last_checked</code> to <code>{{ $('Set window').first().json.runStartedAt }}</code>.</p>
+<p>Set an error workflow in the workflow's settings and publish. A failed run now alerts you, keeps its checkpoint, and catches up on the next run.</p>
+
+<h2>3. Test without eating your data</h2>
+<ul>
+  <li>Run the workflow by hand as often as you like. It fetches, filters and posts, but <em>Production only</em> stops it before the checkpoint.</li>
+  <li>Deactivate <em>Post alert</em> while you test if you don't want the messages.</li>
+  <li>To replay a window in production, set <code>last_checked</code> back in the table. The next scheduled run picks everything up again.</li>
+</ul>
+
+<h2>The traps</h2>
+<ul>
+  <li><strong>"Since" usually means updated, not created.</strong> GitHub's <code>since</code> returns every issue updated after that time, including old issues that got a new comment. Filter on the created date yourself.</li>
+  <li><strong>Endpoints return more than their name says.</strong> The issues endpoint includes pull requests. Look at real output before you trust an endpoint's name.</li>
+  <li><strong>Check that a filter really filters.</strong> Some APIs ignore a filter they don't support and return the default page with no error. Change the value and compare the counts. If nothing changes, filter in the Code node instead.</li>
+  <li><strong>A full page is a warning.</strong> Getting exactly <code>per_page</code> results means there may be more. Turn on the HTTP Request node's pagination, or at least say so, as the code does.</li>
+  <li><strong>Zero items stop the chain.</strong> Always Output Data keeps it moving, but the empty item it adds has to be filtered out on purpose. Leave it on only where "nothing" should still continue.</li>
+</ul>
+
+<h2>Why it's built this way</h2>
+<ul>
+  <li><strong>A window with two fixed edges.</strong> Each run covers the time from the last start to this start. No gaps, no overlaps, and no list of seen IDs to maintain.</li>
+  <li><strong>State you can see.</strong> The checkpoint is a row in a table, not a hidden value inside the workflow.</li>
+  <li><strong>Failures cost nothing.</strong> The checkpoint moves only after the alert went out, so a failed run is simply retried.</li>
+</ul>
