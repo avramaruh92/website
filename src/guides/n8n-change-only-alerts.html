@@ -4,7 +4,7 @@
   "level": "Intermediate",
   "minutes": 9,
   "date": "2026-11-29",
-  "draft": true
+  "draft": false
 } -->
 <p class="lead">An alert that fires every run gets muted by day three. What you want is a workflow that stays silent while things stay the same, and speaks up the moment something moves. The trick is a snapshot: remember what you saw last time, compare, and alert only on the difference.</p>
 
@@ -127,9 +127,9 @@ return [{ json: {
 <p>Real changes are rare, so make your own. Manual runs never save, so you can repeat each test as often as you like.</p>
 <ol>
   <li>Publish and let one scheduled run create the baseline. You get the "Now watching" message.</li>
-  <li>In the table, change one row's <code>status</code> to <code>major_outage</code>. Run by hand: <em>Compare</em> reports it going back to operational.</li>
+  <li>Unpublish, so a scheduled run doesn't save over your edits before you test them. In the table, change one row's <code>status</code> to <code>major_outage</code>. Run by hand: <em>Compare</em> reports it going back to operational.</li>
   <li>Delete a row: the next manual run reports it as new. Add a row with a made-up <code>item_id</code>: it reports it as gone.</li>
-  <li>Undo your edits, or let the next scheduled run overwrite them, then check that the run after that is quiet.</li>
+  <li>Publish again and let the next scheduled run save the changes, then check that the run after that is quiet. Delete the made-up row afterwards: it stays in the table as <code>removed</code>.</li>
 </ol>
 <p>Use <strong>Execute workflow</strong> for these tests, not <strong>Execute step</strong>. A single step reuses the cached output of the nodes before it, so it doesn't see your table edits.</p>
 
