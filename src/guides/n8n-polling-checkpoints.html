@@ -4,7 +4,7 @@
   "level": "Intermediate",
   "minutes": 9,
   "date": "2026-11-29",
-  "draft": true
+  "draft": false
 } -->
 <p class="lead">Triggers are great until the source changes under you, or until you can't set one up at all. A poller works every time: ask the API what's new on a schedule. Done badly, it misses items, repeats them, or quietly eats your data every time you test it. Done properly, it's one small workflow you can copy for every API.</p>
 
@@ -28,7 +28,7 @@
 </ol>
 
 <h2>1. Create the checkpoint table</h2>
-<p>In n8n, create a Data Table called <code>poll_checkpoints</code> with two text columns: <code>name</code> and <code>last_checked</code>. One table serves every poller you build; each one uses its own <code>name</code>.</p>
+<p>In n8n, create a Data Table called <code>poll_checkpoints</code> with two string columns: <code>name</code> and <code>last_checked</code>. One table serves every poller you build; each one uses its own <code>name</code>.</p>
 <p>Why not workflow static data: it isn't saved in test runs, n8n flags it as unreliable at high frequency, and you can't see or edit it. A table row you can read, fix, and set back by hand to replay a window.</p>
 
 <h2>2. Build the workflow</h2>
@@ -90,7 +90,7 @@ return [{ json: { count: issues.length, text: `New issues:\n${lines.join('\n')}`
 <p>Condition: <code>{{ $execution.mode }}</code> is equal to <code>production</code>. Manual runs in the editor have the mode <code>test</code> and stop here.</p>
 
 <h3>Data Table: Save checkpoint</h3>
-<p>Operation <strong>Upsert</strong>, table <code>poll_checkpoints</code>, matching on <code>name</code> = <code>github-issues</code>. Set <code>last_checked</code> to <code>{{ $('Set window').first().json.runStartedAt }}</code>.</p>
+<p>Operation <strong>Upsert</strong>, table <code>poll_checkpoints</code>, one condition: <code>name</code> Equals <code>github-issues</code>. Under <strong>Values to upsert</strong> (Mapping Column Mode <strong>Map Each Column Manually</strong>), set <code>name</code> to <code>github-issues</code> and <code>last_checked</code> to <code>{{ $('Set window').first().json.runStartedAt }}</code>. The condition only finds the row. On the first run Upsert creates it with just the values set here, so without <code>name</code> the next run can't find its checkpoint.</p>
 <p>Set an error workflow in the workflow's settings and publish. A failed run now alerts you, keeps its checkpoint, and catches up on the next run.</p>
 
 <h2>3. Test without eating your data</h2>
@@ -107,6 +107,7 @@ return [{ json: { count: issues.length, text: `New issues:\n${lines.join('\n')}`
   <li><strong>Check that a filter really filters.</strong> Some APIs ignore a filter they don't support and return the default page with no error. Change the value and compare the counts. If nothing changes, filter in the Code node instead.</li>
   <li><strong>A full page is a warning.</strong> Getting exactly <code>per_page</code> results means there may be more. Turn on the HTTP Request node's pagination, or at least say so, as the code does.</li>
   <li><strong>Zero items stop the chain.</strong> Always Output Data keeps it moving, but the empty item it adds has to be filtered out on purpose. Leave it on only where "nothing" should still continue.</li>
+  <li><strong>Upsert writes only what you map.</strong> The match condition doesn't copy into a new row. Set the key column in the values too, or every run creates a fresh row that no lookup finds.</li>
 </ul>
 
 <h2>Why it's built this way</h2>
