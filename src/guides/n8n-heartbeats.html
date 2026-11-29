@@ -1,0 +1,131 @@
+<!-- {
+  "title": "Heartbeats in n8n: know when a scheduled workflow quietly stopped running",
+  "description": "An error workflow only fires when a run fails. Heartbeats catch the runs that never happened: a table of last successes, a watchdog that alerts once, and an outside check for when n8n itself is down.",
+  "level": "Intermediate",
+  "minutes": 8,
+  "date": "2026-11-29",
+  "draft": true
+} -->
+<p class="lead">Your error workflow tells you when a run fails. It says nothing when a run never starts. Someone unpublished the workflow, a trigger stopped firing, the server rebooted into a broken state. No run, no error, no alert. You find out weeks later, when someone asks where the report went.</p>
+
+<p>A heartbeat fixes that. Every important workflow notes the time it last succeeded. A watchdog checks those times and tells you when one goes quiet. And something outside n8n watches the watchdog.</p>
+
+<h2>The three layers</h2>
+<ol>
+  <li><strong>Each job writes a heartbeat</strong> at the very end of a successful run.</li>
+  <li><strong>A watchdog workflow</strong> checks every heartbeat on a schedule and alerts once when a job is late, and once when it's back.</li>
+  <li><strong>An outside check</strong> expects a ping from the watchdog. If n8n or the whole server is down, nothing inside it can alert you, so something outside has to.</li>
+</ol>
+
+<h2>1. Create the heartbeats table</h2>
+<p>Create a Data Table called <code>heartbeats</code> with three columns: <code>job</code> (string), <code>late_after_minutes</code> (number) and <code>last_success</code> (string). One row per job. Each job writes its own row, so nothing here is maintained by hand.</p>
+<p><code>late_after_minutes</code> is how long silence is fine. A job that runs every hour might use <code>90</code>. A daily job might use <code>1560</code>, 26 hours, so a slow morning doesn't count as late.</p>
+
+<h2>2. Add a heartbeat to each job</h2>
+<p>Add two nodes at the very end of every workflow you want to watch:</p>
+<figure class="flow" aria-label="Workflow diagram: the job's last step, Production only, Heartbeat">
+  <div class="flow-node"><span class="flow-kind">Your job</span>Last step</div>
+  <div class="flow-node"><span class="flow-kind">Filter</span>Production only</div>
+  <div class="flow-node"><span class="flow-kind">Data Table</span>Heartbeat</div>
+</figure>
+<ul>
+  <li><strong>Filter: Production only.</strong> <code>{{ $execution.mode }}</code> is equal to <code>production</code>. A test run in the editor must not count, or a manual test hides a dead schedule.</li>
+  <li><strong>Data Table: Heartbeat.</strong> Operation <strong>Upsert</strong>, table <code>heartbeats</code>, one condition: <code>job</code> Equals <code>daily-report</code>. Under <strong>Values to upsert</strong>, <strong>Map Each Column Manually</strong>: <code>job</code> = <code>daily-report</code>, <code>late_after_minutes</code> = <code>1560</code>, <code>last_success</code> = <code>{{ new Date().toISOString() }}</code>. In <strong>Settings</strong>, turn on <strong>Execute Once</strong>.</li>
+</ul>
+<p>Execute Once matters: if the last step outputs fifty items, the heartbeat would otherwise be written fifty times. And because it sits at the end, a run that crashed halfway never beats.</p>
+
+<h2>3. Build the watchdog</h2>
+<p>The watchdog uses the snapshot pattern from <a href="../n8n-change-only-alerts/">the change-only alerts guide</a>: it works out each job's state, compares it with the last state it saved, and speaks only when a state changes. Create the <code>snapshots</code> table from that guide if you don't have it yet.</p>
+<figure class="flow flow-long" aria-label="Workflow diagram: Schedule Trigger, Get heartbeats, Get last state, Check, Post alert, Rows to save, Save state">
+  <div class="flow-node"><span class="flow-kind">Schedule</span>Every 15 min</div>
+  <div class="flow-node"><span class="flow-kind">Data Table</span>Get heartbeats</div>
+  <div class="flow-node"><span class="flow-kind">Data Table</span>Get last state</div>
+  <div class="flow-node"><span class="flow-kind">Code</span>Check</div>
+  <div class="flow-node"><span class="flow-kind">HTTP Request</span>Post alert</div>
+  <div class="flow-node"><span class="flow-kind">Code</span>Rows to save</div>
+  <div class="flow-node"><span class="flow-kind">Data Table</span>Save state</div>
+</figure>
+
+<h3>Data Table: Get heartbeats</h3>
+<p>Operation <strong>Get</strong>, table <code>heartbeats</code>, <strong>Return All</strong> on. Add one condition that every row meets, <code>late_after_minutes</code> Greater Than <code>0</code>. In <strong>Settings</strong>, turn on <strong>Always Output Data</strong>, so the watchdog still runs before the first job has beaten.</p>
+
+<h3>Data Table: Get last state</h3>
+<p>Operation <strong>Get</strong>, table <code>snapshots</code>, condition <code>watch</code> Equals <code>heartbeats</code>, <strong>Return All</strong> on. In <strong>Settings</strong>, turn on <strong>Always Output Data</strong> and <strong>Execute Once</strong>. Without Execute Once it runs once per heartbeat row.</p>
+
+<h3>Code: Check</h3>
+<p><strong>Run Once for All Items</strong> mode:</p>
+<pre><code>const now = Date.now();
+const ago = m =&gt; (m &lt; 120 ? `${m} min` : `${Math.round(m / 60)} h`);
+
+// Empty items from Always Output Data have no job / item_id.
+const beats = $('Get heartbeats').all().map(i =&gt; i.json).filter(b =&gt; b.job);
+const prev = new Map(
+  $('Get last state').all().map(i =&gt; i.json)
+    .filter(r =&gt; r.item_id)
+    .map(r =&gt; [r.item_id, r.status])
+);
+
+const lines = [];
+const rows = [];
+for (const b of beats) {
+  const last = Date.parse(b.last_success); // compare times, never date text
+  const age = Math.round((now - last) / 60000);
+  const status = Number.isNaN(last) || age &gt; Number(b.late_after_minutes) ? 'late' : 'ok';
+  const was = prev.get(b.job) || 'ok'; // a job that is late on day one still alerts
+
+  if (status === 'late' &amp;&amp; was !== 'late') {
+    lines.push(`LATE: ${b.job}, last success ${Number.isNaN(last) ? 'unknown' : ago(age) + ' ago'}`);
+  }
+  if (status === 'ok' &amp;&amp; was === 'late') lines.push(`Back: ${b.job} ran again`);
+  rows.push({ watch: 'heartbeats', item_id: b.job, name: b.job, status });
+}
+
+return [{ json: {
+  notify: lines.length &gt; 0,
+  text: `Heartbeat check:\n${lines.join('\n')}`,
+  rows,
+} }];</code></pre>
+
+<h3>IF, Post alert, Production only, Rows to save, Save state</h3>
+<p>These are the same five nodes as in the change-only alerts guide:</p>
+<ul>
+  <li><strong>IF: Anything to say?</strong> <code>{{ $json.notify }}</code>, Boolean, <strong>is true</strong>. Connect only the true output.</li>
+  <li><strong>HTTP Request: Post alert.</strong> Post <code>{{ $json.text }}</code> to your chat webhook, as in <a href="../n8n-error-workflow-alerts/">the error workflow guide</a>.</li>
+  <li><strong>Filter: Production only.</strong> <code>{{ $execution.mode }}</code> is equal to <code>production</code>.</li>
+  <li><strong>Code: Rows to save.</strong> <code>return $('Check').first().json.rows.map(row =&gt; ({ json: row }));</code></li>
+  <li><strong>Data Table: Save state.</strong> Upsert into <code>snapshots</code>, <strong>Must Match</strong> <strong>All Conditions</strong>: <code>watch</code> Equals <code>{{ $json.watch }}</code> and <code>item_id</code> Equals <code>{{ $json.item_id }}</code>. Map all four columns.</li>
+</ul>
+<p>So a late job alerts once, not every 15 minutes, and you get a second message when it recovers.</p>
+
+<h2>4. Watch the watchdog from outside</h2>
+<p>If n8n is down, the watchdog is down with it. So the last layer has to live somewhere else. <a href="https://healthchecks.io/" rel="noopener" target="_blank">Healthchecks.io</a> does exactly this: it expects a ping on a schedule and alerts you when one doesn't arrive. The free plan covers 20 checks, and it's open source if you'd rather host it yourself, on a different machine from the one it watches.</p>
+<ol>
+  <li>Create a check with <strong>Period</strong> 15 minutes and <strong>Grace Time</strong> 15 minutes, and set up its email or chat notification.</li>
+  <li>In the watchdog, add an <strong>HTTP Request</strong> node, <em>Ping</em>: GET the check's ping URL, <code>https://hc-ping.com/your-uuid</code>.</li>
+  <li>Connect <em>Check</em>'s output to <em>Ping</em> as well as to the IF node. The ping then goes out on every run, whether or not there's anything to say, but only after both tables were read.</li>
+</ol>
+<p>Now a stopped server, a crashed n8n or a broken watchdog each turn into an email within half an hour.</p>
+
+<h2>Test it</h2>
+<ul>
+  <li><strong>Make a job late.</strong> In <code>heartbeats</code>, set one job's <code>last_success</code> to yesterday's date. Run the watchdog by hand: <em>Check</em> reports it as late.</li>
+  <li><strong>Check the once-only alert.</strong> With the watchdog published, the next scheduled run alerts and saves the state, and the run after that stays quiet.</li>
+  <li><strong>Check the recovery.</strong> Run the job for real, or put the date back. The next scheduled run says it's back.</li>
+  <li><strong>Check the outside layer.</strong> Unpublish the watchdog and wait. Healthchecks.io should email you after the period and grace time have passed. Publish it again afterwards.</li>
+</ul>
+
+<h2>The traps</h2>
+<ul>
+  <li><strong>Beating at the start.</strong> A heartbeat at the start of a run proves the run started, not that it worked. Put it at the end.</li>
+  <li><strong>Comparing dates as text.</strong> Day-first date strings don't sort as dates: "30/10" sorts after "01/11". Store ISO times and parse them before comparing, as the code does.</li>
+  <li><strong>Tight limits.</strong> Schedules drift, and long runs end late. Set <code>late_after_minutes</code> well above the interval, or the watchdog cries wolf.</li>
+  <li><strong>Retired jobs.</strong> When you switch off a job for good, delete its row in <code>heartbeats</code>, or it stays late forever.</li>
+  <li><strong>Hosting the outside check on the same box.</strong> A monitor that goes down with the thing it monitors can't tell you anything.</li>
+</ul>
+
+<h2>Why it's built this way</h2>
+<ul>
+  <li><strong>Silence is the signal.</strong> Errors announce themselves. A missing run doesn't, so you have to expect it and notice when it doesn't come.</li>
+  <li><strong>Each job reports itself.</strong> The job writes its own row and its own limit, so adding a job to the watch takes two nodes, not a config change somewhere else.</li>
+  <li><strong>Every layer is watched by the next.</strong> Jobs by the watchdog, the watchdog by an outside check, and the outside check by a company whose whole job is to stay up.</li>
+</ul>
