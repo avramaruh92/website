@@ -1,0 +1,150 @@
+<!-- {
+  "title": "Change-only alerts in n8n: snapshot, compare, and stay quiet when nothing moved",
+  "description": "Watch any list in n8n and alert only when something changes: a snapshot in a Data Table, a compare on stable IDs, a safety stop for bad fetches, and a first run that tells you the truth.",
+  "level": "Intermediate",
+  "minutes": 9,
+  "date": "2026-11-29",
+  "draft": true
+} -->
+<p class="lead">An alert that fires every run gets muted by day three. What you want is a workflow that stays silent while things stay the same, and speaks up the moment something moves. The trick is a snapshot: remember what you saw last time, compare, and alert only on the difference.</p>
+
+<p>The example watches the public GitHub status page and tells you when a component's status changes. The same pattern watches anything that comes back as a list with IDs: users in a group, open tickets, prices, a team roster.</p>
+
+<figure class="flow flow-long" aria-label="Workflow diagram: Schedule Trigger, Get snapshot, Fetch status, Compare, Post alert, Rows to save, Save snapshot">
+  <div class="flow-node"><span class="flow-kind">Schedule</span>Every 5 min</div>
+  <div class="flow-node"><span class="flow-kind">Data Table</span>Get snapshot</div>
+  <div class="flow-node"><span class="flow-kind">HTTP Request</span>Fetch status</div>
+  <div class="flow-node"><span class="flow-kind">Code</span>Compare</div>
+  <div class="flow-node"><span class="flow-kind">HTTP Request</span>Post alert</div>
+  <div class="flow-node"><span class="flow-kind">Code</span>Rows to save</div>
+  <div class="flow-node"><span class="flow-kind">Data Table</span>Save snapshot</div>
+</figure>
+
+<h2>The four rules</h2>
+<ol>
+  <li><strong>Compare on stable IDs, never names.</strong> Names get renamed, reformatted and repeated. IDs don't.</li>
+  <li><strong>Compare only the fields that mean something.</strong> Leave out timestamps and counters, or every run is a "change".</li>
+  <li><strong>The first run reports what's already wrong.</strong> A baseline that stays silent hides the problems that existed before you started watching.</li>
+  <li><strong>A bad fetch is not "everything disappeared".</strong> If too much vanishes at once, warn and keep the old snapshot.</li>
+</ol>
+
+<h2>1. Create the snapshot table</h2>
+<p>Create a Data Table called <code>snapshots</code> with four string columns: <code>watch</code>, <code>item_id</code>, <code>name</code> and <code>status</code>. One row per item you watch. The <code>watch</code> column lets one table serve every watcher you build.</p>
+<p>One row per item, not one big JSON blob, because you can read it, sort it, and edit a single row by hand to test the workflow.</p>
+
+<h2>2. Build the workflow</h2>
+
+<h3>Schedule Trigger: Every 5 min</h3>
+<p>Match the interval to how fast the thing you watch changes, and to how fast you need to know.</p>
+
+<h3>Data Table: Get snapshot</h3>
+<p>Operation <strong>Get</strong>, table <code>snapshots</code>, one condition: <code>watch</code> Equals <code>github-status</code>. Turn on <strong>Return All</strong>. In <strong>Settings</strong>, turn on <strong>Always Output Data</strong>, so the very first run, with an empty table, still continues.</p>
+
+<h3>HTTP Request: Fetch status</h3>
+<p>GET <code>https://www.githubstatus.com/api/v2/components.json</code>. In <strong>Settings</strong>, turn on <strong>Execute Once</strong>.</p>
+<p>This one matters. <em>Get snapshot</em> outputs one item per row, and n8n runs the next node once per item. Without Execute Once, twelve rows mean twelve identical calls.</p>
+
+<h3>Code: Compare</h3>
+<p><strong>Run Once for All Items</strong> mode:</p>
+<pre><code>const WATCH = 'github-status';
+const LABELS = {
+  operational: 'operational',
+  degraded_performance: 'degraded',
+  partial_outage: 'partial outage',
+  major_outage: 'major outage',
+  under_maintenance: 'maintenance',
+};
+const label = s =&gt; LABELS[s] || s;
+
+// Last snapshot. The empty item from Always Output Data has no item_id.
+const prevRows = $('Get snapshot').all().map(i =&gt; i.json)
+  .filter(r =&gt; r.item_id &amp;&amp; r.status !== 'removed');
+const prev = new Map(prevRows.map(r =&gt; [r.item_id, r]));
+
+// What the source says now, cut down to the fields worth comparing.
+const current = ($input.first().json.components || [])
+  .filter(c =&gt; !c.group)
+  .map(c =&gt; ({ watch: WATCH, item_id: c.id, name: c.name, status: c.status }));
+const now = new Map(current.map(r =&gt; [r.item_id, r]));
+
+const removed = prevRows.filter(r =&gt; !now.has(r.item_id));
+
+// Safety stop: an empty or half-empty answer is a bad fetch, not mass removal.
+if (current.length === 0 || removed.length &gt; Math.max(2, prev.size / 2)) {
+  return [{ json: {
+    notify: true,
+    text: `Status watch: ${removed.length} of ${prev.size} items missing from the answer. Snapshot kept. Check the source.`,
+    rows: [],
+  } }];
+}
+
+// First run: say what you're watching, and what's already wrong.
+if (prev.size === 0) {
+  const notOk = current.filter(r =&gt; r.status !== 'operational');
+  const lines = notOk.map(r =&gt; `${r.name}: ${label(r.status)}`);
+  return [{ json: {
+    notify: true,
+    text: `Now watching ${current.length} components.` +
+      (lines.length ? `\nAlready not operational:\n${lines.join('\n')}` : ' All operational.'),
+    rows: current,
+  } }];
+}
+
+const lines = [];
+for (const r of current) {
+  const old = prev.get(r.item_id);
+  if (!old) lines.push(`New: ${r.name} (${label(r.status)})`);
+  else if (old.status !== r.status) lines.push(`${r.name}: ${label(old.status)} -&gt; ${label(r.status)}`);
+  else if (old.name !== r.name) lines.push(`Renamed: ${old.name} -&gt; ${r.name}`);
+}
+for (const r of removed) lines.push(`Gone: ${r.name}`);
+
+return [{ json: {
+  notify: lines.length &gt; 0,
+  text: `Status changes:\n${lines.join('\n')}`,
+  rows: [...current, ...removed.map(r =&gt; ({ ...r, status: 'removed' }))],
+} }];</code></pre>
+<p>Items that disappear are kept as <code>removed</code> instead of deleted. You see when they left, they don't alert twice, and if one comes back it shows up as new.</p>
+
+<h3>IF: Anything to say?</h3>
+<p>Condition: <code>{{ $json.notify }}</code>, Boolean, <strong>is true</strong>. Connect only the <strong>true</strong> output. When nothing changed, the run simply ends, with nothing posted and nothing written.</p>
+
+<h3>HTTP Request: Post alert</h3>
+<p>Post <code>{{ $json.text }}</code> to your chat webhook, as in <a href="../n8n-error-workflow-alerts/">the error workflow guide</a>.</p>
+
+<h3>Filter: Production only</h3>
+<p>Condition: <code>{{ $execution.mode }}</code> is equal to <code>production</code>. Test runs in the editor stop here and never touch the snapshot. <a href="../n8n-polling-checkpoints/">The polling guide</a> explains why this guard matters.</p>
+
+<h3>Code: Rows to save</h3>
+<pre><code>return $('Compare').first().json.rows.map(row =&gt; ({ json: row }));</code></pre>
+<p>One item per row to write. After a safety stop, <code>rows</code> is empty, no items come out, and the old snapshot stays exactly as it was.</p>
+
+<h3>Data Table: Save snapshot</h3>
+<p>Operation <strong>Upsert</strong>, table <code>snapshots</code>, <strong>Must Match</strong> <strong>All Conditions</strong>: <code>watch</code> Equals <code>{{ $json.watch }}</code> and <code>item_id</code> Equals <code>{{ $json.item_id }}</code>. Under <strong>Values to upsert</strong>, <strong>Map Each Column Manually</strong>: set all four columns from <code>$json</code>, including <code>watch</code> and <code>item_id</code>. The conditions only find a row. A new row gets only the values you map.</p>
+<p>Set an error workflow in the workflow settings and publish. A failed fetch now alerts you through the error workflow and leaves the snapshot alone.</p>
+
+<h2>3. Test it by editing the snapshot</h2>
+<p>Real changes are rare, so make your own. Manual runs never save, so you can repeat each test as often as you like.</p>
+<ol>
+  <li>Publish and let one scheduled run create the baseline. You get the "Now watching" message.</li>
+  <li>In the table, change one row's <code>status</code> to <code>major_outage</code>. Run by hand: <em>Compare</em> reports it going back to operational.</li>
+  <li>Delete a row: the next manual run reports it as new. Add a row with a made-up <code>item_id</code>: it reports it as gone.</li>
+  <li>Undo your edits, or let the next scheduled run overwrite them, then check that the run after that is quiet.</li>
+</ol>
+<p>Use <strong>Execute workflow</strong> for these tests, not <strong>Execute step</strong>. A single step reuses the cached output of the nodes before it, so it doesn't see your table edits.</p>
+
+<h2>The traps</h2>
+<ul>
+  <li><strong>The silent baseline.</strong> If the first run only saves, a problem that already existed is never reported, because it never "changed". Report the current problems on the first run, and whenever a new item joins the watch.</li>
+  <li><strong>The empty answer.</strong> An API hiccup, an expired token or a changed response shape returns nothing, and a naive compare reports everything as removed, then saves that. The safety stop catches it.</li>
+  <li><strong>The cut-off list.</strong> If the source pages its results, a missing second page looks like mass removal too. Fetch every page, or check the total the API reports against the items you got.</li>
+  <li><strong>Noisy fields.</strong> An <code>updated_at</code> in the compare turns every run into an alert. Pick the fields a human would care about and compare only those.</li>
+  <li><strong>Flapping.</strong> A status that flips back and forth every few minutes floods the chat. If your source does that, alert only after the new value has held for two runs: store it in a <code>pending</code> column first.</li>
+</ul>
+
+<h2>Why it's built this way</h2>
+<ul>
+  <li><strong>Quiet by default.</strong> Nothing changed means no message and no write. When it speaks, it matters.</li>
+  <li><strong>State you can see and edit.</strong> One row per item makes the snapshot easy to read, fix, and use for testing.</li>
+  <li><strong>Saved last, and only in production.</strong> The snapshot moves only after the alert went out, so a failure is retried on the next run and a test never eats a real change.</li>
+</ul>
