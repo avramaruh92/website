@@ -239,6 +239,9 @@ main > section:last-child .section-inner { padding-bottom: clamp(4.5rem, 10vw, 8
 .tile-foot { margin-top: auto; }
 .app-store { display: inline-block; line-height: 0; text-decoration: none; }
 .app-store img { height: 44px; width: auto; }
+.tile-links { display: flex; flex-wrap: wrap; gap: .6rem; }
+.star-badge { display: inline-block; line-height: 0; margin-top: 1rem; }
+.star-badge img { height: 20px; width: auto; }
 .app-credits { display: flex; flex-wrap: wrap; gap: .4rem 1.75rem; margin: 1.25rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); font-size: .92rem; }
 .app-credits dt { color: var(--muted); display: inline; }
 .app-credits dt::after { content: ": "; }
