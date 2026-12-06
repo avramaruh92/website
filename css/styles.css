@@ -124,7 +124,7 @@ main > section:last-child .section-inner { padding-bottom: clamp(4.5rem, 10vw, 8
 
 /* Mini workflow: four nodes, wires drawn by js/main.js (straight fallback without it) */
 .mini { position: relative; display: grid; gap: 1.4rem; text-decoration: none; color: var(--ink); }
-.mini-node { position: relative; z-index: 1; display: grid; grid-template-columns: auto 1fr; column-gap: .8rem; align-items: center; width: min(100%, 300px); background: var(--node); border: 1.5px solid var(--line); border-radius: 16px; padding: .75rem 1rem; font-weight: 700; box-shadow: var(--lift); transition: border-color .2s; }
+.mini-node { position: relative; z-index: 1; display: grid; grid-template-columns: auto 1fr; column-gap: .8rem; align-items: center; width: min(100%, 300px); background: var(--node); border: 1.5px solid var(--line); border-radius: 16px; padding: .75rem 1rem; font-weight: 700; box-shadow: var(--lift); transition: border-color .3s, box-shadow .3s, transform .3s; }
 .mini:hover .mini-node { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .mini-node i { grid-row: span 2; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-style: normal; font-size: .9rem; background: var(--accent-soft); color: var(--accent); }
 .mini-node small { color: var(--muted); font-weight: 500; font-size: .85rem; line-height: 1.35; }
@@ -136,6 +136,13 @@ main > section:last-child .section-inner { padding-bottom: clamp(4.5rem, 10vw, 8
 .mini-wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 0; pointer-events: none; }
 .mini-wires path { fill: none; stroke: var(--muted); stroke-width: 1.6; opacity: .6; }
 .mini-wires circle { fill: var(--bg); stroke: var(--muted); stroke-width: 1.6; }
+/* Hero pulse (js/main.js): the travelling signal and the node it lights */
+.mini-pulse { opacity: 0; transition: opacity .2s; }
+.mini-pulse.is-on { opacity: 1; }
+.mini-wires .mini-pulse circle { fill: var(--accent); stroke: none; }
+.mini-wires .mini-pulse .mini-halo { opacity: .22; }
+.mini-node.is-lit { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.mini-node.is-out.is-lit { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent), 0 10px 30px color-mix(in srgb, var(--accent) 30%, transparent); transform: scale(1.025); }
 @media (max-width: 899px) { .mini { gap: 1rem; } .mini-node:nth-child(n) { justify-self: stretch; width: auto; } }
 @media (max-width: 560px) { .mini { gap: .75rem; } .mini-node { padding: .55rem .85rem; border-radius: 14px; } .mini-node i { width: 28px; height: 28px; border-radius: 8px; } .mini-node small { font-size: .8rem; } }
 

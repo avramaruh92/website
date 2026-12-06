@@ -34,15 +34,53 @@
   var mini = document.querySelector('.mini');
   var svg = mini && mini.querySelector('.mini-wires');
   function drawWires() {
-    var box = mini.getBoundingClientRect(), nodes = mini.querySelectorAll('.mini-node'), d = '', dots = '';
+    var box = mini.getBoundingClientRect(), nodes = mini.querySelectorAll('.mini-node'), paths = '', dots = '';
     for (var i = 0; i < nodes.length - 1; i++) {
       var a = nodes[i].getBoundingClientRect(), z = nodes[i + 1].getBoundingClientRect();
       var x1 = a.left + a.width / 2 - box.left, y1 = a.bottom - box.top, x2 = z.left + z.width / 2 - box.left, y2 = z.top - box.top, m = (y1 + y2) / 2;
-      d += 'M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + (m + 10) + ',' + x2 + ' ' + (m - 10) + ',' + x2 + ' ' + y2 + ' ';
+      paths += '<path d="M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + (m + 10) + ',' + x2 + ' ' + (m - 10) + ',' + x2 + ' ' + y2 + '"/>';
       dots += '<circle cx="' + x1 + '" cy="' + y1 + '" r="4"/><circle cx="' + x2 + '" cy="' + y2 + '" r="4"/>';
     }
     svg.setAttribute('viewBox', '0 0 ' + box.width + ' ' + box.height);
-    svg.innerHTML = '<path d="' + d + '"/>' + dots;
+    svg.innerHTML = paths + dots + '<g class="mini-pulse"><circle class="mini-halo" r="9"/><circle r="4.5"/></g>';
+  }
+
+  // Hero pulse: a signal runs Data > Data analysis > Engine > Proactive signals, lighting each node on arrival.
+  // Once on load, then every 9 s while the hero is on screen; hover replays it. Off for reduced motion.
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (svg && !calm && svg.querySelector && 'requestAnimationFrame' in window) {
+    var running = false, visible = true, HOP = 650, PAUSE = 220;
+    var light = function (n) { n.classList.add('is-lit'); setTimeout(function () { n.classList.remove('is-lit'); }, n.classList.contains('is-out') ? 1400 : 700); };
+    var ease = function (t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+    var pulse = function () {
+      if (running || document.hidden || !visible) return;
+      running = true;
+      var nodes = mini.querySelectorAll('.mini-node'), hop = 0;
+      var dot = svg.querySelector('.mini-pulse');
+      light(nodes[0]);
+      var step = function () {
+        var wire = svg.querySelectorAll('path')[hop];
+        if (!wire) { running = false; return; }
+        var len = wire.getTotalLength(), t0 = null;
+        dot.classList.add('is-on');
+        var frame = function (now) {
+          if (t0 === null) t0 = now;
+          var t = Math.min(1, (now - t0) / HOP), p = wire.getPointAtLength(ease(t) * len);
+          dot.setAttribute('transform', 'translate(' + p.x + ' ' + p.y + ')');
+          if (t < 1) return requestAnimationFrame(frame);
+          hop++;
+          light(nodes[hop]);
+          if (hop < nodes.length - 1) setTimeout(step, PAUSE);
+          else { dot.classList.remove('is-on'); setTimeout(function () { running = false; }, 1400); }
+        };
+        requestAnimationFrame(frame);
+      };
+      setTimeout(step, PAUSE);
+    };
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }).observe(mini);
+    setTimeout(pulse, 900);
+    setInterval(pulse, 9000);
+    mini.addEventListener('mouseenter', pulse);
   }
   if (svg) {
     drawWires();
