@@ -1,12 +1,19 @@
 <!-- {
-  "title": "Change-only alerts in n8n: snapshot, compare, and stay quiet when nothing moved",
-  "description": "Watch any list in n8n and alert only when something changes: a snapshot in a Data Table, a compare on stable IDs, a safety stop for bad fetches, and a first run that tells you the truth.",
+  "title": "Alerts only when something changes",
+  "description": "An alert that fires every run gets muted by day three. This one remembers what it saw last time and speaks only when something moved.",
   "level": "Intermediate",
   "minutes": 9,
   "date": "2026-11-29",
+  "order": 3,
+  "builds_on": "n8n-error-workflow-alerts",
   "draft": false
 } -->
 <p class="lead">An alert that fires every run gets muted by day three. What you want is a workflow that stays silent while things stay the same, and speaks up the moment something moves. The trick is a snapshot: remember what you saw last time, compare, and alert only on the difference.</p>
+
+<figure class="sample-alert">
+  <figcaption>What lands in your chat</figcaption>
+  <div class="sample-alert-msg">Status changes:<br>Actions: operational -&gt; degraded<br>Pages: degraded -&gt; operational</div>
+</figure>
 
 <p>The example watches the public GitHub status page and tells you when a component's status changes. The same pattern watches anything that comes back as a list with IDs: users in a group, open tickets, prices, a team roster.</p>
 

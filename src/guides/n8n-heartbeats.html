@@ -1,12 +1,19 @@
 <!-- {
-  "title": "Heartbeats in n8n: know when a scheduled workflow quietly stopped running",
-  "description": "An error workflow only fires when a run fails. Heartbeats catch the runs that never happened: a table of last successes, a watchdog that alerts once, and an outside check for when n8n itself is down.",
+  "title": "Know when an automation silently stops running",
+  "description": "No error, no alert, just a report that never came. A heartbeat notices the silence and tells you, even when n8n itself is down.",
   "level": "Intermediate",
   "minutes": 8,
   "date": "2026-11-29",
+  "order": 2,
+  "builds_on": "n8n-error-workflow-alerts",
   "draft": false
 } -->
 <p class="lead">Your error workflow tells you when a run fails. It says nothing when a run never starts. Someone unpublished the workflow, a trigger stopped firing, the server rebooted into a broken state. No run, no error, no alert. You find out weeks later, when someone asks where the report went.</p>
+
+<figure class="sample-alert">
+  <figcaption>What lands in your chat</figcaption>
+  <div class="sample-alert-msg">Heartbeat check:<br>LATE: Weekly renewals report, last success 26 h ago</div>
+</figure>
 
 <p>A heartbeat fixes that. Every important workflow notes the time it last succeeded. A watchdog checks those times and tells you when one goes quiet. And something outside n8n watches the watchdog.</p>
 

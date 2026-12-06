@@ -1,12 +1,19 @@
 <!-- {
-  "title": "Polling APIs safely in n8n: checkpoints, empty runs and the test-run trap",
-  "description": "Build an n8n poller that never misses or repeats an item: a checkpoint in a Data Table, a window that can't leave gaps, and test runs that can't consume real data.",
+  "title": "Check any tool for new items, without missing or repeating one",
+  "description": "Not every tool can notify n8n. This workflow asks on a schedule, posts what's new and remembers where it stopped, so nothing slips through or arrives twice.",
   "level": "Intermediate",
   "minutes": 9,
   "date": "2026-11-29",
+  "order": 4,
+  "builds_on": "n8n-error-workflow-alerts",
   "draft": false
 } -->
 <p class="lead">Triggers are great until the source changes under you, or until you can't set one up at all. A poller works every time: ask the API what's new on a schedule. Done badly, it misses items, repeats them, or quietly eats your data every time you test it. Done properly, it's one small workflow you can copy for every API.</p>
+
+<figure class="sample-alert">
+  <figcaption>What lands in your chat</figcaption>
+  <div class="sample-alert-msg">New issues:<br>#4821 Export button does nothing on Safari <span class="sample-link">github.com/…/issues/4821</span><br>#4822 Typo in the onboarding email <span class="sample-link">github.com/…/issues/4822</span></div>
+</figure>
 
 <p>The example polls a public GitHub repository for new issues and posts each run's new ones to chat. Swap the API and the pattern stays the same.</p>
 

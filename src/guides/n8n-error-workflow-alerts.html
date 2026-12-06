@@ -1,12 +1,18 @@
 <!-- {
-  "title": "One error workflow for all of n8n, with alerts that actually reach you",
-  "description": "Set up a single n8n error workflow that posts the failed workflow, node, error and execution link to Slack, Google Chat, Discord or ntfy, and wire it to every workflow.",
+  "title": "Get a chat message the moment an automation breaks",
+  "description": "Your report didn't send and nobody noticed. Set this up once and every failed n8n workflow posts to your team chat, with a link to what broke.",
   "level": "Beginner",
   "minutes": 7,
   "date": "2026-11-28",
+  "order": 1,
   "draft": false
 } -->
 <p class="lead">A failed n8n execution is silent by default. You find out when someone asks why the report never arrived. Fix that once: one error workflow, wired to every other workflow, posting the workflow name, the failing node, the error and a link straight to the execution, to whatever chat your team already reads.</p>
+
+<figure class="sample-alert">
+  <figcaption>What lands in your chat</figcaption>
+  <div class="sample-alert-msg"><strong>Weekly renewals report</strong> failed<br>Node: Get accounts<br>Error: Request failed with status code 401<br><span class="sample-link">Open the execution</span></div>
+</figure>
 
 <figure class="flow" aria-label="Workflow diagram: any workflow fails, then Error Trigger, then Code node Build message, then HTTP Request Post alert">
   <div class="flow-node flow-source"><span class="flow-kind">Any workflow</span>fails in production</div>

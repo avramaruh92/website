@@ -121,18 +121,23 @@ if (await exists('src/guides/')) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.date || '') || isNaN(Date.parse(meta.date))) errors.push(`${where}: date must be YYYY-MM-DD`);
     if (!Number.isInteger(meta.minutes) || meta.minutes < 1) errors.push(`${where}: minutes must be a whole number`);
     if (meta.draft != null && typeof meta.draft !== 'boolean') errors.push(`${where}: draft must be true or false`);
+    // Optional: "order" (reading order, 1 first; unordered guides follow, newest first) and "builds_on" (slug of an earlier guide).
+    if (meta.order != null && (!Number.isInteger(meta.order) || meta.order < 1)) errors.push(`${where}: order must be a whole number from 1`);
+    if (meta.builds_on != null && (typeof meta.builds_on !== 'string' || !SLUG.test(meta.builds_on))) errors.push(`${where}: builds_on must be a guide slug`);
     if (meta.draft && !showDrafts) continue;
     guides.push({ ...meta, slug, body: raw.slice(m[0].length) });
   }
 }
-guides.sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+for (const g of guides) if (g.builds_on && !guides.some(o => o.slug === g.builds_on)) errors.push(`src/guides/${g.slug}.html: builds_on "${g.builds_on}" is not a built guide`);
+const rank = g => g.order ?? Infinity;
+guides.sort((a, b) => rank(a) - rank(b) || b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
 
 function renderGuides(list) {
   if (!list.length) return '';
   return `<section id="guides" aria-labelledby="guides-h">
       <div class="section-inner">
         <h2 id="guides-h">n8n, done properly</h2>
-        <p class="lead">Patterns and traps from automations that run every day.</p>
+        <p class="lead">Automations that tell you when something needs your attention. New to n8n? Start with the first one.</p>
         <div class="guide-grid">${list.map(g => `
           <a class="card guide-card" href="guides/${esc(g.slug)}/">
             <span class="guide-kicker">${esc(g.level)}, ${esc(g.minutes)} min read${g.draft ? ', draft' : ''}</span>
@@ -206,9 +211,10 @@ for (const g of guides) {
     description: g.description,
     datePublished: g.date,
     url: canonical,
-    proficiencyLevel: g.level,
+    ...(['Beginner', 'Intermediate', 'Expert'].includes(g.level) ? { proficiencyLevel: g.level } : {}),
     author: { '@type': 'Person', name: 'Avram Aruh', url: config.url },
   };
+  const base = g.builds_on && guides.find(o => o.slug === g.builds_on);
   const gv = {
     TITLE: esc(g.title),
     DESCRIPTION: esc(g.description),
@@ -221,6 +227,7 @@ for (const g of guides) {
     MINUTES: esc(g.minutes),
     DATE_ISO: esc(g.date),
     DATE: esc(fmtDate(g.date)),
+    BUILDS_ON: base ? `<p class="guide-builds">Builds on <a href="../${esc(base.slug)}/">${esc(base.title)}</a></p>` : '',
     YEAR: vars.YEAR,
     BODY: g.body, // trusted HTML from the repo; inserted in the same pass, so its {{ }} text is never re-read
   };
