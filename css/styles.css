@@ -276,6 +276,9 @@ main > section:last-child .section-inner { padding-bottom: clamp(4.5rem, 10vw, 8
 .gh-scroll { overflow-x: auto; direction: rtl; scrollbar-width: thin; }   /* phones: newest weeks visible first */
 .gh-cal { direction: ltr; width: 100%; min-width: 640px; height: auto; }
 .gh-cal text { font: 9px var(--font); fill: var(--muted); }
+/* Fill-in (js/main.js): cells start empty, then colour in week by week. Transition only on .is-in, so the empty start applies instantly */
+.gh-anim:not(.is-in) .gh-cal rect { fill: var(--bar-empty); }
+.gh-anim.is-in .gh-cal rect { transition: fill .35s ease-out calc(var(--c) * 18ms); }
 .l0 { fill: var(--bar-empty); background: var(--bar-empty); }
 .l1 { fill: color-mix(in srgb, var(--bar) 30%, var(--bar-empty)); background: color-mix(in srgb, var(--bar) 30%, var(--bar-empty)); }
 .l2 { fill: color-mix(in srgb, var(--bar) 55%, var(--bar-empty)); background: color-mix(in srgb, var(--bar) 55%, var(--bar-empty)); }
