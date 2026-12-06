@@ -167,6 +167,7 @@ main > section:last-child .section-inner { padding-bottom: clamp(4.5rem, 10vw, 8
 .exp-company a:hover { color: var(--accent); text-decoration: underline; }
 .exp-role { font-weight: 650; line-height: 1.4; margin-top: 1rem; }
 .exp-date { font-size: .92rem; color: var(--muted); margin-top: .15rem; }
+.exp-current { flex: none; align-self: center; padding: .1rem .5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .exp-bullets { display: grid; gap: .7rem; align-content: start; }
 .exp-bullets li { position: relative; padding-left: 1.4rem; color: var(--muted); }
 .exp-bullets li::before { content: ""; position: absolute; left: 0; top: .62em; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--accent); }

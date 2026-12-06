@@ -202,7 +202,17 @@ const vars = {
   UPDATED_ISO: now.toISOString(),
   UPDATED: fmtDate(now.toISOString()),
 };
-html = html.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => {
+// {{TENURE_SINCE_YYYY_MM}}: time in a current role, counted like LinkedIn (start and current month both count).
+// The site rebuilds daily, so it stays right on its own.
+const tenure = (y, m) => {
+  const months = (now.getUTCFullYear() - y) * 12 + (now.getUTCMonth() + 1 - m) + 1;
+  if (months < 1 || m < 1 || m > 12) throw new Error(`tenure start ${y}-${m} is in the future or invalid`);
+  const yrs = Math.floor(months / 12), mos = months % 12;
+  return [yrs && `${yrs} yr${yrs > 1 ? 's' : ''}`, mos && `${mos} mo${mos > 1 ? 's' : ''}`].filter(Boolean).join(' ');
+};
+html = html.replace(/\{\{([A-Z0-9_]+)\}\}/g, (m, k) => {
+  const t = k.match(/^TENURE_SINCE_(\d{4})_(\d{2})$/);
+  if (t) return tenure(Number(t[1]), Number(t[2]));
   if (!(k in vars)) throw new Error(`unknown placeholder ${m}`);
   return vars[k];
 });
