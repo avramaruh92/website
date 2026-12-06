@@ -125,6 +125,11 @@ main > section:last-child .section-inner { padding-bottom: clamp(4.5rem, 10vw, 8
 .hero-role img { flex: none; width: 52px; height: 52px; border-radius: 50%; object-fit: cover; transform: scale(1.04); box-shadow: 0 0 0 3px var(--node); }
 .hero h1 { font-size: clamp(3rem, 8.5vw, 6.25rem); line-height: .96; letter-spacing: -0.05em; margin-bottom: 1.6rem; }
 .hero-tagline { font-size: clamp(1.15rem, 2.3vw, 1.5rem); line-height: 1.45; color: var(--muted); max-width: 27em; margin-bottom: 2.1rem; }
+.hero-proof { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 1rem 2rem; margin-top: 2.25rem; }
+.hero-proof li { display: grid; gap: .15rem; padding-left: 1rem; border-left: 2px solid var(--accent); }
+.hero-proof strong { font-size: clamp(1.5rem, 3vw, 1.9rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: var(--ink); }
+.hero-proof span { font-size: .85rem; color: var(--muted); line-height: 1.35; max-width: 12ch; }
+@media (max-width: 420px) { .hero-proof { gap: 1rem 1.1rem; } .hero-proof li { padding-left: .7rem; } }
 .hero-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.1rem; }
 
 /* Mini workflow: four nodes, wires drawn by js/main.js (straight fallback without it) */
