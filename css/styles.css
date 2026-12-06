@@ -330,6 +330,12 @@ main > section:last-child .section-inner { padding-bottom: clamp(4.5rem, 10vw, 8
 .glance dt { font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: .2rem; }
 .glance dd { margin: 0; line-height: 1.5; }
 @media (max-width: 560px) { .glance { grid-template-columns: 1fr; gap: .85rem; } }
+/* "Under the hood": the deeper reasoning, folded away for readers who only want the steps */
+.guide details { margin: 0 0 1.25rem; background: var(--canvas); border: 1.5px solid var(--line); border-radius: 12px; padding: 0 1.1rem; }
+.guide summary { cursor: pointer; font-weight: 650; color: var(--accent); padding: .65rem 0; }
+.guide summary:hover { text-decoration: underline; }
+.guide details > :last-child { margin-bottom: .9rem; }
+.guide details code { background: var(--node); }
 /* "What lands in your chat": a sample of the message the guide's workflow posts */
 .sample-alert { margin: 0 0 2.25rem; max-width: 34em; }
 .sample-alert figcaption { font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: .5rem; }

@@ -31,7 +31,7 @@
 </ol>
 
 <h2>1. Create the heartbeats table</h2>
-<p>Create a <a class="term" href="../n8n-start-here/#data-table">Data Table</a> called <code>heartbeats</code> with three columns: <code>job</code> (string), <code>late_after_minutes</code> (number) and <code>last_success</code> (string). One row per job. Each job writes its own row, so nothing here is maintained by hand.</p>
+<p>A <a class="term" href="../n8n-start-here/#data-table">Data Table</a> is a small spreadsheet inside n8n. Create one called <code>heartbeats</code> with three columns: <code>job</code> (string), <code>late_after_minutes</code> (number) and <code>last_success</code> (string). One row per job. Each job writes its own row, so nothing here is maintained by hand.</p>
 <p><code>late_after_minutes</code> is how long silence is fine. A job that runs every hour might use <code>90</code>. A daily job might use <code>1560</code>, 26 hours, so a slow morning doesn't count as late.</p>
 
 <h2>2. Add a heartbeat to each job</h2>
@@ -43,9 +43,9 @@
 </figure>
 <ul>
   <li><strong>Filter: Production only.</strong> <code>{{ $execution.mode }}</code> is equal to <code>production</code>. A <a class="term" href="../n8n-start-here/#test-run">test run</a> in the editor must not count, or a manual test hides a dead schedule.</li>
-  <li><strong>Data Table: Heartbeat.</strong> Operation <strong>Upsert</strong>, table <code>heartbeats</code>, one condition: <code>job</code> Equals <code>daily-report</code>. Under <strong>Values to upsert</strong>, <strong>Map Each Column Manually</strong>: <code>job</code> = <code>daily-report</code>, <code>late_after_minutes</code> = <code>1560</code>, <code>last_success</code> = <code>{{ new Date().toISOString() }}</code>. In <strong>Settings</strong>, turn on <strong>Execute Once</strong>.</li>
+  <li><strong>Data Table: Heartbeat.</strong> This step writes "finished at this time" into the job's row, and creates the row the first time. Operation <strong>Upsert</strong>, table <code>heartbeats</code>, one condition: <code>job</code> Equals <code>daily-report</code>. Under <strong>Values to upsert</strong>, <strong>Map Each Column Manually</strong>: <code>job</code> = <code>daily-report</code>, <code>late_after_minutes</code> = <code>1560</code>, <code>last_success</code> = <code>{{ new Date().toISOString() }}</code>. In <strong>Settings</strong>, turn on <strong>Execute Once</strong>.</li>
 </ul>
-<p>Execute Once matters: if the last step outputs fifty <a class="term" href="../n8n-start-here/#item">items</a>, the heartbeat would otherwise be written fifty times. And because it sits at the end, a run that crashed halfway never beats.</p>
+<p>n8n repeats a step for every record that reaches it (an <a class="term" href="../n8n-start-here/#item">item</a>, in n8n's words). Execute Once makes fifty records write one heartbeat, not fifty. And because it sits at the end, a run that crashed halfway never beats.</p>
 
 <h2>3. Build the watchdog</h2>
 <p>The watchdog uses the snapshot pattern from <a href="../n8n-change-only-alerts/">the change-only alerts guide</a>: it works out each job's state, compares it with the last state it saved, and speaks only when a state changes. Create the <code>snapshots</code> table from that guide if you don't have it yet.</p>
@@ -66,7 +66,7 @@
 <p>Operation <strong>Get</strong>, table <code>snapshots</code>, condition <code>watch</code> Equals <code>heartbeats</code>, <strong>Return All</strong> on. In <strong>Settings</strong>, turn on <strong>Always Output Data</strong> and <strong>Execute Once</strong>. Without Execute Once it runs once per heartbeat row.</p>
 
 <h3>Code: Check</h3>
-<p><strong>Run Once for All Items</strong> mode:</p>
+<p>Paste the code as-is. Set <strong>Mode</strong> to <strong>Run Once for All Items</strong>. It marks each job late or ok, and writes a message only when that changes.</p>
 <pre><code>const now = Date.now();
 const ago = m =&gt; (m &lt; 120 ? `${m} min` : `${Math.round(m / 60)} h`);
 

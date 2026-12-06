@@ -21,7 +21,7 @@
   <div class="sample-alert-msg">Status changes:<br>Actions: operational -&gt; degraded<br>Pages: degraded -&gt; operational</div>
 </figure>
 
-<p>The example watches the public GitHub status page and tells you when a component's status changes. The same pattern watches anything that comes back as a list with IDs: users in a group, open tickets, prices, a team roster.</p>
+<p>The example watches a public status page, so you can build it with no account. Then point it at your own list: open tickets, users in a group, a team roster.</p>
 
 <figure class="flow flow-long" aria-label="Workflow diagram: Schedule Trigger, Get snapshot, Fetch status, Compare, Post alert, Rows to save, Save snapshot">
   <div class="flow-node"><span class="flow-kind">Schedule</span>Every 5 min</div>
@@ -35,7 +35,7 @@
 
 <h2>The four rules</h2>
 <ol>
-  <li><strong>Compare on stable IDs, never names.</strong> Names get renamed, reformatted and repeated. IDs don't.</li>
+  <li><strong>Match items by ID, never by name.</strong> Names change; the ID is the record's permanent number.</li>
   <li><strong>Compare only the fields that mean something.</strong> Leave out timestamps and counters, or every run is a "change".</li>
   <li><strong>The first run reports what's already wrong.</strong> A baseline that stays silent hides the problems that existed before you started watching.</li>
   <li><strong>A bad fetch is not "everything disappeared".</strong> If too much vanishes at once, warn and keep the old snapshot.</li>
@@ -55,10 +55,10 @@
 
 <h3>HTTP Request: Fetch status</h3>
 <p>GET <code>https://www.githubstatus.com/api/v2/components.json</code>. In <strong>Settings</strong>, turn on <strong>Execute Once</strong>.</p>
-<p>This one matters. <em>Get snapshot</em> outputs one item per row, and n8n runs the next node once per item. Without Execute Once, twelve rows mean twelve identical calls.</p>
+<p>This one matters. n8n runs each step once for every record that reaches it. Twelve saved rows would mean twelve identical requests; Execute Once makes it one.</p>
 
 <h3>Code: Compare</h3>
-<p><strong>Run Once for All Items</strong> mode:</p>
+<p>Paste the code as-is. Set <strong>Mode</strong> to <strong>Run Once for All Items</strong>. It compares this run's list with the saved one and writes the message.</p>
 <pre><code>const WATCH = 'github-status';
 const LABELS = {
   operational: 'operational',
@@ -129,8 +129,9 @@ return [{ json: {
 <p>Condition: <code>{{ $execution.mode }}</code> is equal to <code>production</code>. <a class="term" href="../n8n-start-here/#test-run">Test runs</a> in the editor stop here and never touch the snapshot. <a href="../n8n-polling-checkpoints/">The polling guide</a> explains why this guard matters.</p>
 
 <h3>Code: Rows to save</h3>
+<p>Paste as-is. It turns the rows from <em>Compare</em> into one record each, ready to save.</p>
 <pre><code>return $('Compare').first().json.rows.map(row =&gt; ({ json: row }));</code></pre>
-<p>One item per row to write. After a safety stop, <code>rows</code> is empty, no items come out, and the old snapshot stays exactly as it was.</p>
+<p>After a safety stop, <code>rows</code> is empty, no items come out, and the old snapshot stays exactly as it was.</p>
 
 <h3>Data Table: Save snapshot</h3>
 <p>Operation <strong>Upsert</strong>, table <code>snapshots</code>, <strong>Must Match</strong> <strong>All Conditions</strong>: <code>watch</code> Equals <code>{{ $json.watch }}</code> and <code>item_id</code> Equals <code>{{ $json.item_id }}</code>. Under <strong>Values to upsert</strong>, <strong>Map Each Column Manually</strong>: set all four columns from <code>$json</code>, including <code>watch</code> and <code>item_id</code>. The conditions only find a row. A new row gets only the values you map.</p>

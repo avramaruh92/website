@@ -30,7 +30,7 @@
 <h2>What you need</h2>
 <ul>
   <li>n8n, cloud or self-hosted.</li>
-  <li>An incoming <a class="term" href="../n8n-start-here/#webhook">webhook</a> URL from your chat tool: Slack, Google Chat, Discord or ntfy. Each one gives you a URL that accepts a POST and turns it into a message.</li>
+  <li>An incoming <a class="term" href="../n8n-start-here/#webhook">webhook</a> URL from your chat tool: Slack, Google Chat, Discord or ntfy. Each one gives you a private link. Anything n8n sends to it shows up as a message in your channel.</li>
 </ul>
 <p>The webhook URL is a password: anyone with it can post to your channel. Keep it out of screenshots and shared workflow exports.</p>
 
@@ -38,10 +38,10 @@
 <p>Create a new workflow called <em>Error handler</em> with three nodes.</p>
 
 <h3>Error Trigger</h3>
-<p>Add it with default settings. It fires whenever a workflow that points to this handler fails in <a class="term" href="../n8n-start-here/#test-run">production</a>.</p>
+<p>Add it with default settings. It starts whenever one of your live workflows fails, once you connect them in step 2. <a class="term" href="../n8n-start-here/#test-run">Test runs</a> in the editor don't count.</p>
 
 <h3>Code node: Build message</h3>
-<p>Set <strong>Mode</strong> to <strong>Run Once for Each Item</strong>, paste the code, and set <code>TOOL</code> on the first line:</p>
+<p>Paste the code as-is. The only line you change is the first: your chat tool's name. Set <strong>Mode</strong> to <strong>Run Once for Each Item</strong>.</p>
 <pre><code>const TOOL = 'slack'; // 'slack', 'google-chat', 'discord' or 'ntfy'
 
 // Each tool writes bold text and links its own way.
@@ -67,7 +67,11 @@ const lines = [
 ];
 
 return { json: { title: `${name} failed`, text: lines.join('\n'), url: execution.url ?? '' } };</code></pre>
-<p>Why a <a class="term" href="../n8n-start-here/#code-node">Code node</a>: when a <a class="term" href="../n8n-start-here/#trigger">trigger</a> fails (a schedule that can't start, a webhook that can't register), the Error Trigger sends a different shape. There is no execution ID and no link, and the details sit under <code>trigger</code> instead of <code>execution</code>. <a class="term" href="../n8n-start-here/#expression">Expressions</a> written for one shape print <em>undefined</em> for the other. The code covers both and formats the message for your tool.</p>
+<p>The <a class="term" href="../n8n-start-here/#code-node">Code node</a> turns n8n's error report into a short message in your tool's format, for every kind of failure.</p>
+<details>
+  <summary>Under the hood</summary>
+  <p>Why code and not a few fields: when a <a class="term" href="../n8n-start-here/#trigger">trigger</a> fails (a schedule that can't start, a webhook that can't register), the Error Trigger sends a different shape. There is no execution ID and no link, and the details sit under <code>trigger</code> instead of <code>execution</code>. <a class="term" href="../n8n-start-here/#expression">Expressions</a> written for one shape print <em>undefined</em> for the other. The code covers both and formats the message for your tool.</p>
+</details>
 
 <h3>HTTP Request: Post alert</h3>
 <p>Set <strong>Method</strong> to POST and <strong>URL</strong> to your webhook URL. The body depends on the tool:</p>

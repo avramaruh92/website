@@ -14,7 +14,7 @@
   },
   "draft": false
 } -->
-<p class="lead">Triggers are great until the source changes under you, or until you can't set one up at all. A poller works every time: ask the <a class="term" href="../n8n-start-here/#api">API</a> what's new on a schedule. Done badly, it misses <a class="term" href="../n8n-start-here/#item">items</a>, repeats them, or quietly eats your data every time you test it. Done properly, it's one small workflow you can copy for every API.</p>
+<p class="lead">Some tools tell n8n the moment something happens. Many don't. A poller asks instead: every 15 minutes it checks the tool's <a class="term" href="../n8n-start-here/#api">API</a> for what's new and posts it. Done badly, it misses <a class="term" href="../n8n-start-here/#item">items</a>, repeats them, or quietly eats your data every time you test it. Done properly, it's one small workflow you can copy for every API.</p>
 
 <figure class="sample-alert">
   <figcaption>What lands in your chat</figcaption>
@@ -35,14 +35,18 @@
 
 <h2>The three rules</h2>
 <ol>
-  <li><strong>The checkpoint is the time the run started</strong>, not the time it finished. Anything created mid-run belongs to the next window, so nothing falls between two runs.</li>
+  <li><strong>The workflow notes when each check started: the checkpoint.</strong> The next check picks up exactly there, so nothing slips through, not even items created mid-run.</li>
   <li><strong>Save the checkpoint last.</strong> If posting fails, the checkpoint stays put and the next run retries the same window.</li>
   <li><strong>Test runs never save it.</strong> Otherwise every test consumes the items your <a class="term" href="../n8n-start-here/#test-run">production</a> run was waiting for.</li>
 </ol>
 
 <h2>1. Create the checkpoint table</h2>
 <p>In n8n, create a <a class="term" href="../n8n-start-here/#data-table">Data Table</a> called <code>poll_checkpoints</code> with two string columns: <code>name</code> and <code>last_checked</code>. One table serves every poller you build; each one uses its own <code>name</code>.</p>
-<p>Why not workflow static data: it isn't saved in test runs, n8n flags it as unreliable at high frequency, and you can't see or edit it. A table row you can read, fix, and set back by hand to replay a window.</p>
+<p>A table row you can see, fix, and set back to replay a window.</p>
+<details>
+  <summary>Under the hood</summary>
+  <p>Why not workflow static data, n8n's built-in memory: it isn't saved in test runs, n8n flags it as unreliable at high frequency, and you can't see or edit it.</p>
+</details>
 
 <h2>2. Build the workflow</h2>
 
@@ -53,7 +57,7 @@
 <p>Operation <strong>Get</strong>, table <code>poll_checkpoints</code>, one condition: <code>name</code> Equals <code>github-issues</code>. In the node's <strong>Settings</strong>, turn on <strong>Always Output Data</strong>. On the very first run there is no row yet, and without this setting the workflow would stop right here.</p>
 
 <h3>Code: Set window</h3>
-<p><strong>Run Once for All Items</strong> mode:</p>
+<p>Paste the code as-is. Set <strong>Mode</strong> to <strong>Run Once for All Items</strong>. It fixes where this check starts and ends.</p>
 <pre><code>const row = $input.first().json;
 const runStartedAt = new Date().toISOString();
 // First run: look back one hour instead of fetching everything.
@@ -74,7 +78,7 @@ return [{ json: { runStartedAt, lastChecked } }];</code></pre>
 <p>Always Output Data matters on quiet days: an empty answer would otherwise produce zero items, and a node with zero items stops the chain before the checkpoint is saved.</p>
 
 <h3>Code: Keep new issues</h3>
-<p><strong>Run Once for All Items</strong> again:</p>
+<p>Paste as-is, <strong>Run Once for All Items</strong> again. It keeps only issues created in this window and writes the message.</p>
 <pre><code>const { runStartedAt, lastChecked } = $('Set window').first().json;
 const from = Date.parse(lastChecked);
 const to = Date.parse(runStartedAt);

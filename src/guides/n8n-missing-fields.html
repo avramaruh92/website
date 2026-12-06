@@ -13,7 +13,7 @@
   },
   "draft": false
 } -->
-<p class="lead">You set a field three nodes ago. Now it's <em>undefined</em>, and the data looks wrong. It almost never is. In n8n, fields go missing for four reasons, and each one has a clean fix.</p>
+<p class="lead">You set a field three nodes ago. Now it's empty (n8n says <em>undefined</em>), and the data looks wrong. It almost never is. In n8n, fields go missing for four reasons, and each one has a clean fix.</p>
 
 <p>The example uses <a href="https://jsonplaceholder.typicode.com/" rel="noopener" target="_blank">JSONPlaceholder</a>, a free fake <a class="term" href="../n8n-start-here/#api">API</a>, so you can rebuild every step without an account: fetch a few posts, then fetch each post's author.</p>
 
@@ -32,8 +32,9 @@
 <p>Run it and open <em>Get author</em>'s output. The authors are there. The post titles are gone.</p>
 
 <h2>Cause 1: the node only outputs its own result</h2>
-<p>HTTP Request, Google Docs, Google Drive and most app nodes replace each item with what they fetched. Whatever came in is not passed along. This is the most common cause by far, and it looks exactly like a data problem.</p>
-<p><strong>Fix:</strong> bring the earlier data back right after the node. Add a <a class="term" href="../n8n-start-here/#code-node">Code node</a>, <em>Combine</em>, in <strong>Run Once for All Items</strong> mode:</p>
+<p>Most steps that fetch something pass on only what they fetched. Whatever came in before is dropped. HTTP Request, Google Docs, Google Drive and most app nodes work this way. This is the most common cause by far, and it looks exactly like a data problem.</p>
+<p><strong>Fix without code:</strong> bring the earlier data back with a <strong>Merge</strong> node: connect <em>Get posts</em> to input 1 and <em>Get author</em> to input 2, set <strong>Mode</strong> to <strong>Combine</strong> and <strong>Combine By</strong> to <strong>Matching Fields</strong>, matching <code>userId</code> in input 1 to <code>id</code> in input 2. Then read cause 2 before you trust the result.</p>
+<p><strong>Fix with code:</strong> add a <a class="term" href="../n8n-start-here/#code-node">Code node</a>, <em>Combine</em>, right after <em>Get author</em>. Paste the code as-is. Set <strong>Mode</strong> to <strong>Run Once for All Items</strong>. It pairs each author with the post it came from.</p>
 <pre><code>return $input.all().map((item, i) =&gt; {
   const post = $('Get posts').itemMatching(i).json; // the post that produced this author
   const author = item.json;
@@ -48,8 +49,10 @@
     },
   };
 });</code></pre>
-<p><code>itemMatching(i)</code> follows n8n's item links back to the item in <em>Get posts</em> that produced item <code>i</code> here. It doesn't rely on the order of a list, so it stays right even if an earlier node skipped an item.</p>
-<p>No code? A <strong>Merge</strong> node does the same: connect <em>Get posts</em> to input 1 and <em>Get author</em> to input 2, set <strong>Mode</strong> to <strong>Combine</strong> and <strong>Combine By</strong> to <strong>Matching Fields</strong>, matching <code>userId</code> in input 1 to <code>id</code> in input 2. Then read cause 2 before you trust the result.</p>
+<details>
+  <summary>Under the hood</summary>
+  <p><code>itemMatching(i)</code> follows n8n's item links back to the item in <em>Get posts</em> that produced item <code>i</code> here. It doesn't rely on the order of a list, so it stays right even if an earlier node skipped an item.</p>
+</details>
 
 <h2>Cause 2: two objects, one field name</h2>
 <p>Posts and authors both have an <code>id</code>. Combine them the quick way and one silently overwrites the other:</p>
@@ -58,7 +61,10 @@
 <p>The Merge node does the same by default: when field values clash, input 2 wins. And it isn't only <code>id</code>. Two APIs can both send <code>name</code>, <code>status</code> or <code>createdAt</code>, meaning different things.</p>
 <p><strong>Fix:</strong> never spread two API objects into one. Pick each field and give it a name that says where it came from, as the Combine code above does: <code>postId</code>, <code>authorId</code>. In a Merge node, open <strong>Options</strong>, then <strong>Clash Handling</strong>, and choose <strong>Always Add Input Number to Field Names</strong>, so both versions survive.</p>
 
-<h2>Cause 3: your own code reshaped the item</h2>
+<h2>If you write code</h2>
+<p>Causes 3 and 4 only happen inside Code nodes. No Code nodes in your workflow? Skip to <a href="#find-the-node">finding the node</a>.</p>
+
+<h3>Cause 3: your own code reshaped the item</h3>
 <p>A Code node returns exactly what you build, nothing more. Building a fresh object to add one field drops every other field:</p>
 <pre><code>// Meant to add a flag. Actually keeps only two fields.
 return $input.all().map(item =&gt; ({
@@ -71,14 +77,14 @@ return $input.all().map(item =&gt; ({
 }));</code></pre>
 <p>When you really want a slim item, slim it once, at the end, on purpose. Every step that needs a field later then still has it.</p>
 
-<h2>Cause 4: reading the wrapper instead of the data</h2>
+<h3>Cause 4: reading the wrapper instead of the data</h3>
 <p>Every n8n item is wrapped: <code>{ json: { ... } }</code>. When you read items in a Code node, the fields sit one level down:</p>
 <pre><code>$input.all().map(item =&gt; item.title);      // undefined for every item
 $input.all().map(item =&gt; item.json.title); // the titles</code></pre>
 <p>The output side is forgiving: a Code node adds the <code>json</code> wrapper for you if you leave it out. The input side never is.</p>
 <p>A related trap: a Code node in <strong>Run Once for All Items</strong> mode that returns a single object turns ten items into one. If the item count drops, check the mode first.</p>
 
-<h2>Find the node that dropped it</h2>
+<h2 id="find-the-node">Find the node that dropped it</h2>
 <ol>
   <li>Open the <a class="term" href="../n8n-start-here/#execution">execution</a> and click through the nodes from the start. Find the <em>first</em> node whose output no longer has the field.</li>
   <li>Is it an app or HTTP Request node? Cause 1.</li>
