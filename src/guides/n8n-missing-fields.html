@@ -4,12 +4,12 @@
   "level": "Fix-it guide",
   "minutes": 8,
   "date": "2026-11-29",
-  "order": 5,
+  "order": 6,
   "draft": false
 } -->
 <p class="lead">You set a field three nodes ago. Now it's <em>undefined</em>, and the data looks wrong. It almost never is. In n8n, fields go missing for four reasons, and each one has a clean fix.</p>
 
-<p>The example uses <a href="https://jsonplaceholder.typicode.com/" rel="noopener" target="_blank">JSONPlaceholder</a>, a free fake API, so you can rebuild every step without an account: fetch a few posts, then fetch each post's author.</p>
+<p>The example uses <a href="https://jsonplaceholder.typicode.com/" rel="noopener" target="_blank">JSONPlaceholder</a>, a free fake <a class="term" href="../n8n-start-here/#api">API</a>, so you can rebuild every step without an account: fetch a few posts, then fetch each post's author.</p>
 
 <figure class="flow" aria-label="Workflow diagram: Manual Trigger, Get posts, Get author, Combine">
   <div class="flow-node"><span class="flow-kind">Manual Trigger</span>Start</div>
@@ -20,14 +20,14 @@
 
 <h2>Set up the example</h2>
 <ol>
-  <li><strong>Get posts:</strong> HTTP Request, GET <code>https://jsonplaceholder.typicode.com/posts?_limit=3</code>. The answer is a list, so n8n turns it into three items, each with <code>id</code>, <code>userId</code>, <code>title</code> and <code>body</code>.</li>
+  <li><strong>Get posts:</strong> HTTP Request, GET <code>https://jsonplaceholder.typicode.com/posts?_limit=3</code>. The answer is a list, so n8n turns it into three <a class="term" href="../n8n-start-here/#item">items</a>, each with <code>id</code>, <code>userId</code>, <code>title</code> and <code>body</code>.</li>
   <li><strong>Get author:</strong> HTTP Request, GET <code>https://jsonplaceholder.typicode.com/users/{{ $json.userId }}</code>. It runs once per post.</li>
 </ol>
 <p>Run it and open <em>Get author</em>'s output. The authors are there. The post titles are gone.</p>
 
 <h2>Cause 1: the node only outputs its own result</h2>
 <p>HTTP Request, Google Docs, Google Drive and most app nodes replace each item with what they fetched. Whatever came in is not passed along. This is the most common cause by far, and it looks exactly like a data problem.</p>
-<p><strong>Fix:</strong> bring the earlier data back right after the node. Add a Code node, <em>Combine</em>, in <strong>Run Once for All Items</strong> mode:</p>
+<p><strong>Fix:</strong> bring the earlier data back right after the node. Add a <a class="term" href="../n8n-start-here/#code-node">Code node</a>, <em>Combine</em>, in <strong>Run Once for All Items</strong> mode:</p>
 <pre><code>return $input.all().map((item, i) =&gt; {
   const post = $('Get posts').itemMatching(i).json; // the post that produced this author
   const author = item.json;
@@ -74,7 +74,7 @@ $input.all().map(item =&gt; item.json.title); // the titles</code></pre>
 
 <h2>Find the node that dropped it</h2>
 <ol>
-  <li>Open the execution and click through the nodes from the start. Find the <em>first</em> node whose output no longer has the field.</li>
+  <li>Open the <a class="term" href="../n8n-start-here/#execution">execution</a> and click through the nodes from the start. Find the <em>first</em> node whose output no longer has the field.</li>
   <li>Is it an app or HTTP Request node? Cause 1.</li>
   <li>Did the field come back with a different value? Cause 2.</li>
   <li>Is it a Code node? Read every transform in it, not just the <code>return</code>. Cause 3 or 4.</li>

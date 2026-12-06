@@ -4,10 +4,10 @@
   "level": "Beginner",
   "minutes": 7,
   "date": "2026-11-28",
-  "order": 1,
+  "order": 2,
   "draft": false
 } -->
-<p class="lead">A failed n8n execution is silent by default. You find out when someone asks why the report never arrived. Fix that once: one error workflow, wired to every other workflow, posting the workflow name, the failing node, the error and a link straight to the execution, to whatever chat your team already reads.</p>
+<p class="lead">A failed n8n <a class="term" href="../n8n-start-here/#execution">execution</a> is silent by default. You find out when someone asks why the report never arrived. Fix that once: one error workflow, wired to every other workflow, posting the workflow name, the failing node, the error and a link straight to the execution, to whatever chat your team already reads.</p>
 
 <figure class="sample-alert">
   <figcaption>What lands in your chat</figcaption>
@@ -24,7 +24,7 @@
 <h2>What you need</h2>
 <ul>
   <li>n8n, cloud or self-hosted.</li>
-  <li>An incoming webhook URL from your chat tool: Slack, Google Chat, Discord or ntfy. Each one gives you a URL that accepts a POST and turns it into a message.</li>
+  <li>An incoming <a class="term" href="../n8n-start-here/#webhook">webhook</a> URL from your chat tool: Slack, Google Chat, Discord or ntfy. Each one gives you a URL that accepts a POST and turns it into a message.</li>
 </ul>
 <p>The webhook URL is a password: anyone with it can post to your channel. Keep it out of screenshots and shared workflow exports.</p>
 
@@ -32,7 +32,7 @@
 <p>Create a new workflow called <em>Error handler</em> with three nodes.</p>
 
 <h3>Error Trigger</h3>
-<p>Add it with default settings. It fires whenever a workflow that points to this handler fails in production.</p>
+<p>Add it with default settings. It fires whenever a workflow that points to this handler fails in <a class="term" href="../n8n-start-here/#test-run">production</a>.</p>
 
 <h3>Code node: Build message</h3>
 <p>Set <strong>Mode</strong> to <strong>Run Once for Each Item</strong>, paste the code, and set <code>TOOL</code> on the first line:</p>
@@ -61,7 +61,7 @@ const lines = [
 ];
 
 return { json: { title: `${name} failed`, text: lines.join('\n'), url: execution.url ?? '' } };</code></pre>
-<p>Why a Code node: when a trigger fails (a schedule that can't start, a webhook that can't register), the Error Trigger sends a different shape. There is no execution ID and no link, and the details sit under <code>trigger</code> instead of <code>execution</code>. Expressions written for one shape print <em>undefined</em> for the other. The code covers both and formats the message for your tool.</p>
+<p>Why a <a class="term" href="../n8n-start-here/#code-node">Code node</a>: when a <a class="term" href="../n8n-start-here/#trigger">trigger</a> fails (a schedule that can't start, a webhook that can't register), the Error Trigger sends a different shape. There is no execution ID and no link, and the details sit under <code>trigger</code> instead of <code>execution</code>. <a class="term" href="../n8n-start-here/#expression">Expressions</a> written for one shape print <em>undefined</em> for the other. The code covers both and formats the message for your tool.</p>
 
 <h3>HTTP Request: Post alert</h3>
 <p>Set <strong>Method</strong> to POST and <strong>URL</strong> to your webhook URL. The body depends on the tool:</p>
@@ -76,7 +76,7 @@ return { json: { title: `${name} failed`, text: lines.join('\n'), url: execution
 </table>
 <p>On Microsoft Teams, workflow webhooks expect an Adaptive Card instead of plain text. The pattern stays the same; only this body changes.</p>
 <p>In the node's <strong>Settings</strong> tab, turn on <strong>Retry On Fail</strong> with 3 tries and 5,000 ms between them. Chat webhooks accept about one message per second, so a burst of failures needs room to retry.</p>
-<p>Save, then <strong>publish</strong> the workflow. An error workflow only runs once it is published.</p>
+<p>Save, then <strong>publish</strong> the workflow. An error workflow only runs once it is <a class="term" href="../n8n-start-here/#publish">published</a>.</p>
 
 <h2>2. Wire it to every workflow</h2>
 <p>In each workflow, open <strong>Options</strong>, then <strong>Settings</strong>, set <strong>Error workflow</strong> to <em>Error handler</em>, and save. One handler serves as many workflows as you have.</p>

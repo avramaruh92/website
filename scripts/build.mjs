@@ -130,6 +130,7 @@ if (await exists('src/guides/')) {
 }
 for (const g of guides) if (g.builds_on && !guides.some(o => o.slug === g.builds_on)) errors.push(`src/guides/${g.slug}.html: builds_on "${g.builds_on}" is not a built guide`);
 const rank = g => g.order ?? Infinity;
+const START_SLUG = 'n8n-start-here';
 guides.sort((a, b) => rank(a) - rank(b) || b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
 
 function renderGuides(list) {
@@ -228,6 +229,9 @@ for (const g of guides) {
     DATE_ISO: esc(g.date),
     DATE: esc(fmtDate(g.date)),
     BUILDS_ON: base ? `<p class="guide-builds">Builds on <a href="../${esc(base.slug)}/">${esc(base.title)}</a></p>` : '',
+    // Every guide but the Start here page itself points newcomers to it.
+    START_HERE: g.slug !== START_SLUG && guides.some(o => o.slug === START_SLUG)
+      ? ` <span class="guide-start">New to n8n? <a href="../${START_SLUG}/">Start here</a></span>` : '',
     YEAR: vars.YEAR,
     BODY: g.body, // trusted HTML from the repo; inserted in the same pass, so its {{ }} text is never re-read
   };

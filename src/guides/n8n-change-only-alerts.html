@@ -4,7 +4,7 @@
   "level": "Intermediate",
   "minutes": 9,
   "date": "2026-11-29",
-  "order": 3,
+  "order": 4,
   "builds_on": "n8n-error-workflow-alerts",
   "draft": false
 } -->
@@ -36,7 +36,7 @@
 </ol>
 
 <h2>1. Create the snapshot table</h2>
-<p>Create a Data Table called <code>snapshots</code> with four string columns: <code>watch</code>, <code>item_id</code>, <code>name</code> and <code>status</code>. One row per item you watch. The <code>watch</code> column lets one table serve every watcher you build.</p>
+<p>Create a <a class="term" href="../n8n-start-here/#data-table">Data Table</a> called <code>snapshots</code> with four string columns: <code>watch</code>, <code>item_id</code>, <code>name</code> and <code>status</code>. One row per <a class="term" href="../n8n-start-here/#item">item</a> you watch. The <code>watch</code> column lets one table serve every watcher you build.</p>
 <p>One row per item, not one big JSON blob, because you can read it, sort it, and edit a single row by hand to test the workflow.</p>
 
 <h2>2. Build the workflow</h2>
@@ -117,10 +117,10 @@ return [{ json: {
 <p>Condition: <code>{{ $json.notify }}</code>, Boolean, <strong>is true</strong>. Connect only the <strong>true</strong> output. When nothing changed, the run simply ends, with nothing posted and nothing written.</p>
 
 <h3>HTTP Request: Post alert</h3>
-<p>Post <code>{{ $json.text }}</code> to your chat webhook, as in <a href="../n8n-error-workflow-alerts/">the error workflow guide</a>.</p>
+<p>Post <code>{{ $json.text }}</code> to your chat <a class="term" href="../n8n-start-here/#webhook">webhook</a>, as in <a href="../n8n-error-workflow-alerts/">the error workflow guide</a>.</p>
 
 <h3>Filter: Production only</h3>
-<p>Condition: <code>{{ $execution.mode }}</code> is equal to <code>production</code>. Test runs in the editor stop here and never touch the snapshot. <a href="../n8n-polling-checkpoints/">The polling guide</a> explains why this guard matters.</p>
+<p>Condition: <code>{{ $execution.mode }}</code> is equal to <code>production</code>. <a class="term" href="../n8n-start-here/#test-run">Test runs</a> in the editor stop here and never touch the snapshot. <a href="../n8n-polling-checkpoints/">The polling guide</a> explains why this guard matters.</p>
 
 <h3>Code: Rows to save</h3>
 <pre><code>return $('Compare').first().json.rows.map(row =&gt; ({ json: row }));</code></pre>
@@ -128,7 +128,7 @@ return [{ json: {
 
 <h3>Data Table: Save snapshot</h3>
 <p>Operation <strong>Upsert</strong>, table <code>snapshots</code>, <strong>Must Match</strong> <strong>All Conditions</strong>: <code>watch</code> Equals <code>{{ $json.watch }}</code> and <code>item_id</code> Equals <code>{{ $json.item_id }}</code>. Under <strong>Values to upsert</strong>, <strong>Map Each Column Manually</strong>: set all four columns from <code>$json</code>, including <code>watch</code> and <code>item_id</code>. The conditions only find a row. A new row gets only the values you map.</p>
-<p>Set an error workflow in the workflow settings and publish. A failed fetch now alerts you through the error workflow and leaves the snapshot alone.</p>
+<p>Set an error workflow in the workflow settings and <a class="term" href="../n8n-start-here/#publish">publish</a>. A failed fetch now alerts you through the error workflow and leaves the snapshot alone.</p>
 
 <h2>3. Test it by editing the snapshot</h2>
 <p>Real changes are rare, so make your own. Manual runs never save, so you can repeat each test as often as you like.</p>
@@ -143,7 +143,7 @@ return [{ json: {
 <h2>The traps</h2>
 <ul>
   <li><strong>The silent baseline.</strong> If the first run only saves, a problem that already existed is never reported, because it never "changed". Report the current problems on the first run, and whenever a new item joins the watch.</li>
-  <li><strong>The empty answer.</strong> An API hiccup, an expired token or a changed response shape returns nothing, and a naive compare reports everything as removed, then saves that. The safety stop catches it.</li>
+  <li><strong>The empty answer.</strong> An <a class="term" href="../n8n-start-here/#api">API</a> hiccup, an expired token or a changed response shape returns nothing, and a naive compare reports everything as removed, then saves that. The safety stop catches it.</li>
   <li><strong>The cut-off list.</strong> If the source pages its results, a missing second page looks like mass removal too. Fetch every page, or check the total the API reports against the items you got.</li>
   <li><strong>Noisy fields.</strong> An <code>updated_at</code> in the compare turns every run into an alert. Pick the fields a human would care about and compare only those.</li>
   <li><strong>Flapping.</strong> A status that flips back and forth every few minutes floods the chat. If your source does that, alert only after the new value has held for two runs: store it in a <code>pending</code> column first.</li>

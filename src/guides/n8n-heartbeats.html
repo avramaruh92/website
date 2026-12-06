@@ -4,11 +4,11 @@
   "level": "Intermediate",
   "minutes": 8,
   "date": "2026-11-29",
-  "order": 2,
+  "order": 3,
   "builds_on": "n8n-error-workflow-alerts",
   "draft": false
 } -->
-<p class="lead">Your error workflow tells you when a run fails. It says nothing when a run never starts. Someone unpublished the workflow, a trigger stopped firing, the server rebooted into a broken state. No run, no error, no alert. You find out weeks later, when someone asks where the report went.</p>
+<p class="lead">Your error workflow tells you when a run fails. It says nothing when a run never starts. Someone unpublished the workflow, a <a class="term" href="../n8n-start-here/#trigger">trigger</a> stopped firing, the server rebooted into a broken state. No run, no error, no alert. You find out weeks later, when someone asks where the report went.</p>
 
 <figure class="sample-alert">
   <figcaption>What lands in your chat</figcaption>
@@ -25,7 +25,7 @@
 </ol>
 
 <h2>1. Create the heartbeats table</h2>
-<p>Create a Data Table called <code>heartbeats</code> with three columns: <code>job</code> (string), <code>late_after_minutes</code> (number) and <code>last_success</code> (string). One row per job. Each job writes its own row, so nothing here is maintained by hand.</p>
+<p>Create a <a class="term" href="../n8n-start-here/#data-table">Data Table</a> called <code>heartbeats</code> with three columns: <code>job</code> (string), <code>late_after_minutes</code> (number) and <code>last_success</code> (string). One row per job. Each job writes its own row, so nothing here is maintained by hand.</p>
 <p><code>late_after_minutes</code> is how long silence is fine. A job that runs every hour might use <code>90</code>. A daily job might use <code>1560</code>, 26 hours, so a slow morning doesn't count as late.</p>
 
 <h2>2. Add a heartbeat to each job</h2>
@@ -36,10 +36,10 @@
   <div class="flow-node"><span class="flow-kind">Data Table</span>Heartbeat</div>
 </figure>
 <ul>
-  <li><strong>Filter: Production only.</strong> <code>{{ $execution.mode }}</code> is equal to <code>production</code>. A test run in the editor must not count, or a manual test hides a dead schedule.</li>
+  <li><strong>Filter: Production only.</strong> <code>{{ $execution.mode }}</code> is equal to <code>production</code>. A <a class="term" href="../n8n-start-here/#test-run">test run</a> in the editor must not count, or a manual test hides a dead schedule.</li>
   <li><strong>Data Table: Heartbeat.</strong> Operation <strong>Upsert</strong>, table <code>heartbeats</code>, one condition: <code>job</code> Equals <code>daily-report</code>. Under <strong>Values to upsert</strong>, <strong>Map Each Column Manually</strong>: <code>job</code> = <code>daily-report</code>, <code>late_after_minutes</code> = <code>1560</code>, <code>last_success</code> = <code>{{ new Date().toISOString() }}</code>. In <strong>Settings</strong>, turn on <strong>Execute Once</strong>.</li>
 </ul>
-<p>Execute Once matters: if the last step outputs fifty items, the heartbeat would otherwise be written fifty times. And because it sits at the end, a run that crashed halfway never beats.</p>
+<p>Execute Once matters: if the last step outputs fifty <a class="term" href="../n8n-start-here/#item">items</a>, the heartbeat would otherwise be written fifty times. And because it sits at the end, a run that crashed halfway never beats.</p>
 
 <h2>3. Build the watchdog</h2>
 <p>The watchdog uses the snapshot pattern from <a href="../n8n-change-only-alerts/">the change-only alerts guide</a>: it works out each job's state, compares it with the last state it saved, and speaks only when a state changes. Create the <code>snapshots</code> table from that guide if you don't have it yet.</p>
@@ -97,7 +97,7 @@ return [{ json: {
 <p>These are the same five nodes as in the change-only alerts guide:</p>
 <ul>
   <li><strong>IF: Anything to say?</strong> <code>{{ $json.notify }}</code>, Boolean, <strong>is true</strong>. Connect only the true output.</li>
-  <li><strong>HTTP Request: Post alert.</strong> Post <code>{{ $json.text }}</code> to your chat webhook, as in <a href="../n8n-error-workflow-alerts/">the error workflow guide</a>.</li>
+  <li><strong>HTTP Request: Post alert.</strong> Post <code>{{ $json.text }}</code> to your chat <a class="term" href="../n8n-start-here/#webhook">webhook</a>, as in <a href="../n8n-error-workflow-alerts/">the error workflow guide</a>.</li>
   <li><strong>Filter: Production only.</strong> <code>{{ $execution.mode }}</code> is equal to <code>production</code>.</li>
   <li><strong>Code: Rows to save.</strong> <code>return $('Check').first().json.rows.map(row =&gt; ({ json: row }));</code></li>
   <li><strong>Data Table: Save state.</strong> Upsert into <code>snapshots</code>, <strong>Must Match</strong> <strong>All Conditions</strong>: <code>watch</code> Equals <code>{{ $json.watch }}</code> and <code>item_id</code> Equals <code>{{ $json.item_id }}</code>. Map all four columns.</li>
@@ -116,7 +116,7 @@ return [{ json: {
 <h2>Test it</h2>
 <ul>
   <li><strong>Make a job late.</strong> In <code>heartbeats</code>, set one job's <code>last_success</code> to yesterday's date. Run the watchdog by hand: <em>Check</em> reports it as late.</li>
-  <li><strong>Check the once-only alert.</strong> With the watchdog published, the next scheduled run alerts and saves the state, and the run after that stays quiet.</li>
+  <li><strong>Check the once-only alert.</strong> With the watchdog <a class="term" href="../n8n-start-here/#publish">published</a>, the next scheduled run alerts and saves the state, and the run after that stays quiet.</li>
   <li><strong>Check the recovery.</strong> Run the job for real, or put the date back. The next scheduled run says it's back.</li>
   <li><strong>Check the outside layer.</strong> Unpublish the watchdog and wait. Healthchecks.io should email you after the period and grace time have passed. Publish it again afterwards.</li>
 </ul>

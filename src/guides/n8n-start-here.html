@@ -1,0 +1,73 @@
+<!-- {
+  "title": "New to n8n? Start here",
+  "description": "The dozen words every n8n guide uses, in plain language, and which guide to read first for the problem you have.",
+  "level": "Beginner",
+  "minutes": 4,
+  "date": "2026-12-06",
+  "order": 1,
+  "draft": false
+} -->
+<p class="lead">n8n connects the tools you already use and does the repetitive checks for you: a report that didn't send, an account that changed, a ticket that came in. You build it from blocks on a canvas, no developer needed. These guides use a handful of words over and over. Here they are, in plain language.</p>
+
+<h2>What you need</h2>
+<ul>
+  <li>n8n, cloud or self-hosted.</li>
+  <li>The team chat you already read: Slack, Google Chat, Discord, or ntfy on your phone. Alerts go there.</li>
+</ul>
+
+<h2>Which guide first</h2>
+<table>
+  <tbody>
+    <tr><th scope="row">An automation broke and nobody noticed</th><td><a href="../n8n-error-workflow-alerts/">Get a chat message the moment an automation breaks</a>. Start here: the other guides send their alerts the same way.</td></tr>
+    <tr><th scope="row">A weekly report quietly stopped coming</th><td><a href="../n8n-heartbeats/">Know when an automation silently stops running</a></td></tr>
+    <tr><th scope="row">You only want to hear about changes</th><td><a href="../n8n-change-only-alerts/">Alerts only when something changes</a></td></tr>
+    <tr><th scope="row">A tool can't notify you of new items</th><td><a href="../n8n-polling-checkpoints/">Check any tool for new items, without missing or repeating one</a></td></tr>
+    <tr><th scope="row">Data went missing between steps</th><td><a href="../n8n-missing-fields/">Data vanished halfway through your workflow? Here's where it went</a></td></tr>
+  </tbody>
+</table>
+
+<h2>The words, in plain language</h2>
+<dl class="glossary">
+  <dt id="workflow">Workflow</dt>
+  <dd>One automation, start to finish. Think of it as a recipe: a list of steps that run in order.</dd>
+
+  <dt id="node">Node</dt>
+  <dd>One step in a workflow, shown as a block on the canvas: "get the accounts", "post to chat". Each guide names its nodes, so you can match them to your screen.</dd>
+
+  <dt id="trigger">Trigger</dt>
+  <dd>The first step: what starts the workflow. A schedule ("every Monday at 9:00"), a message from another tool, or a click on a button.</dd>
+
+  <dt id="execution">Execution</dt>
+  <dd>One run of a workflow. n8n keeps a list of them, so you can open any run and see what each step received and sent.</dd>
+
+  <dt id="test-run">Test run and live run</dt>
+  <dd>A test run is one you start yourself in the editor, to try things out. A live run is one the trigger starts on its own once the workflow is published. n8n treats them differently in places, and the guides point out where. Some guides call live runs "production".</dd>
+
+  <dt id="publish">Publish</dt>
+  <dd>Switches a workflow on. Saving only keeps your edits as a draft; schedules and incoming messages only reach the published version.</dd>
+
+  <dt id="item">Item</dt>
+  <dd>One record moving through the workflow: one account, one ticket, one row. Most steps run once for every item that reaches them, so twelve accounts in means twelve runs of the next step, unless you tell it otherwise.</dd>
+
+  <dt id="webhook">Webhook</dt>
+  <dd>A private link that accepts messages from other tools. Your chat tool gives you one, and anything n8n sends to it shows up in your channel. Treat it like a password.</dd>
+
+  <dt id="api">API</dt>
+  <dd>The way one tool lets another ask it for data, like a menu for software. When a guide "fetches" something, it asks a tool's API.</dd>
+
+  <dt id="data-table">Data Table</dt>
+  <dd>A small spreadsheet inside n8n. Workflows use it to remember things between runs: what they saw last time, or when a job last finished.</dd>
+
+  <dt id="code-node">Code node</dt>
+  <dd>A step that runs a short piece of code. The guides give you the code ready to paste; you usually change only the first line.</dd>
+
+  <dt id="expression">Expression</dt>
+  <dd>Text in double curly braces, such as <code>{{ $json.text }}</code>, that fills a field with data from an earlier step. Paste them exactly as written.</dd>
+</dl>
+
+<h2>How to read the guides</h2>
+<ul>
+  <li><strong>Look at the sample message first.</strong> Every alert guide shows what lands in your chat before you build anything.</li>
+  <li><strong>Build the example as written,</strong> then point it at your own tools. The examples use public data, so you can build them before touching your own tools.</li>
+  <li><strong>Use the Test it section.</strong> Each alert guide ends with a way to check it works before you rely on it.</li>
+</ul>
