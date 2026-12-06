@@ -6,6 +6,12 @@
   "date": "2026-11-29",
   "order": 5,
   "builds_on": "n8n-error-workflow-alerts",
+  "glance": {
+    "solves": "Tools that can't tell n8n when something new arrives.",
+    "you_get": "New items in your chat every 15 minutes, none missed, none twice.",
+    "time": "About 30 minutes.",
+    "you_need": "n8n and a chat webhook. The example uses public GitHub, no account."
+  },
   "draft": false
 } -->
 <p class="lead">Triggers are great until the source changes under you, or until you can't set one up at all. A poller works every time: ask the <a class="term" href="../n8n-start-here/#api">API</a> what's new on a schedule. Done badly, it misses <a class="term" href="../n8n-start-here/#item">items</a>, repeats them, or quietly eats your data every time you test it. Done properly, it's one small workflow you can copy for every API.</p>

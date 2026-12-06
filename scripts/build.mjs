@@ -106,6 +106,7 @@ function renderLinkedin(list) {
 const showDrafts = process.env.DRAFTS === '1';
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const guides = [];
+const GLANCE = [['solves', 'Solves'], ['you_get', 'You get'], ['time', 'Time to build'], ['you_need', 'You need']];
 if (await exists('src/guides/')) {
   for (const f of (await readdir(p('src/guides/'))).filter(f => f.endsWith('.html')).sort()) {
     const where = `src/guides/${f}`;
@@ -124,6 +125,15 @@ if (await exists('src/guides/')) {
     // Optional: "order" (reading order, 1 first; unordered guides follow, newest first) and "builds_on" (slug of an earlier guide).
     if (meta.order != null && (!Number.isInteger(meta.order) || meta.order < 1)) errors.push(`${where}: order must be a whole number from 1`);
     if (meta.builds_on != null && (typeof meta.builds_on !== 'string' || !SLUG.test(meta.builds_on))) errors.push(`${where}: builds_on must be a guide slug`);
+    // Optional "glance": the At a glance box under the meta line. All four fields, short plain text.
+    if (meta.glance != null) {
+      const g = meta.glance;
+      if (typeof g !== 'object' || Array.isArray(g)) errors.push(`${where}: glance must be an object`);
+      else {
+        for (const k of Object.keys(g)) if (!GLANCE.some(([key]) => key === k)) errors.push(`${where}: glance.${k} is not a known field`);
+        for (const [k] of GLANCE) if (typeof g[k] !== 'string' || !g[k].trim() || g[k].length > 140) errors.push(`${where}: glance.${k} is required, up to 140 characters`);
+      }
+    }
     if (meta.draft && !showDrafts) continue;
     guides.push({ ...meta, slug, body: raw.slice(m[0].length) });
   }
@@ -229,6 +239,9 @@ for (const g of guides) {
     DATE_ISO: esc(g.date),
     DATE: esc(fmtDate(g.date)),
     BUILDS_ON: base ? `<p class="guide-builds">Builds on <a href="../${esc(base.slug)}/">${esc(base.title)}</a></p>` : '',
+    GLANCE: g.glance ? `<dl class="glance" aria-label="At a glance">${GLANCE.map(([k, label]) => `
+        <div><dt>${label}</dt><dd>${esc(g.glance[k])}</dd></div>`).join('')}
+      </dl>` : '',
     // Every guide but the Start here page itself points newcomers to it.
     START_HERE: g.slug !== START_SLUG && guides.some(o => o.slug === START_SLUG)
       ? ` <span class="guide-start">New to n8n? <a href="../${START_SLUG}/">Start here</a></span>` : '',

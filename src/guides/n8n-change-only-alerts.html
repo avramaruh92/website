@@ -6,6 +6,12 @@
   "date": "2026-11-29",
   "order": 4,
   "builds_on": "n8n-error-workflow-alerts",
+  "glance": {
+    "solves": "Alerts that fire every run and get muted.",
+    "you_get": "A message only when something changed, plus what was already wrong on day one.",
+    "time": "About 30 minutes.",
+    "you_need": "n8n and a chat webhook. The example needs no account."
+  },
   "draft": false
 } -->
 <p class="lead">An alert that fires every run gets muted by day three. What you want is a workflow that stays silent while things stay the same, and speaks up the moment something moves. The trick is a snapshot: remember what you saw last time, compare, and alert only on the difference.</p>

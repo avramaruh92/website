@@ -6,6 +6,12 @@
   "date": "2026-11-29",
   "order": 3,
   "builds_on": "n8n-error-workflow-alerts",
+  "glance": {
+    "solves": "Automations that stop running without an error.",
+    "you_get": "One alert when a job goes quiet, one when it's back, and an email if n8n itself is down.",
+    "time": "About 45 minutes, then two steps per job you watch.",
+    "you_need": "The error workflow guide, a chat webhook and a free Healthchecks.io account."
+  },
   "draft": false
 } -->
 <p class="lead">Your error workflow tells you when a run fails. It says nothing when a run never starts. Someone unpublished the workflow, a <a class="term" href="../n8n-start-here/#trigger">trigger</a> stopped firing, the server rebooted into a broken state. No run, no error, no alert. You find out weeks later, when someone asks where the report went.</p>
