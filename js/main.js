@@ -16,7 +16,19 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.classList.contains('open')) { setMenu(false); toggle.focus(); } });
   }
 
-  function onScroll() { nav.classList.toggle('scrolled', window.scrollY > 8); }
+  // Name in the nav turns into "Back to top" once the first screen is scrolled away.
+  // Home page: both point at #top. Guides: the name goes home, "Back to top" to the guide's top.
+  var home = document.querySelector('.nav-name'), homeHref = home && home.getAttribute('href');
+  function onScroll() {
+    nav.classList.toggle('scrolled', window.scrollY > 8);
+    if (!home) return;
+    var up = window.scrollY > window.innerHeight * 0.6;
+    if (up === home.classList.contains('is-up')) return;
+    home.classList.toggle('is-up', up);
+    home.setAttribute('href', up ? '#top' : homeHref);
+    home.querySelector('.nav-name-a').setAttribute('aria-hidden', String(up));
+    home.querySelector('.nav-name-b').setAttribute('aria-hidden', String(!up));
+  }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
@@ -86,6 +98,25 @@
     drawWires();
     window.addEventListener('resize', drawWires);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawWires);
+  }
+
+  // Guide diagrams: start faint, then each wire draws and its node lights up in turn, once, when the diagram scrolls into view.
+  // Nothing is hidden: without JS, or with reduced motion, the diagram is simply there.
+  var flows = document.querySelectorAll('.flow');
+  if (flows.length && 'IntersectionObserver' in window && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    var flowObs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        en.target.classList.add('is-in');
+        flowObs.unobserve(en.target);
+      });
+    }, { rootMargin: '0px 0px -20% 0px' });
+    flows.forEach(function (f) {
+      // A diagram already on screen at load (above the fold) plays too, just after the page settles.
+      f.querySelectorAll('.flow-node').forEach(function (n, i) { n.style.setProperty('--i', i); });
+      f.classList.add('flow-anim');
+      flowObs.observe(f);
+    });
   }
 
   // LinkedIn: load LinkedIn's embed only after a click (no LinkedIn cookies or scripts before that).

@@ -93,7 +93,12 @@ main > section:last-child .section-inner { padding-bottom: clamp(4.5rem, 10vw, 8
 #nav { position: sticky; top: 0; z-index: 50; height: var(--nav-h); background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid transparent; transition: border-color .2s; }
 #nav.scrolled { border-bottom-color: var(--line); }
 .nav-inner { max-width: var(--max-w); margin: 0 auto; height: 100%; padding: 0 1.25rem; display: flex; align-items: center; justify-content: space-between; }
-.nav-name { font-weight: 800; color: var(--ink); text-decoration: none; letter-spacing: -0.02em; white-space: nowrap; }
+.nav-name { font-weight: 800; color: var(--ink); text-decoration: none; letter-spacing: -0.02em; white-space: nowrap; display: inline-grid; overflow: hidden; }
+/* Name and "Back to top" share one cell; js/main.js switches them once the page is scrolled past the top */
+.nav-name > span { grid-area: 1 / 1; transition: transform .35s ease, opacity .35s ease; }
+.nav-name-b { color: var(--accent); transform: translateY(100%); opacity: 0; }
+.nav-name.is-up .nav-name-a { transform: translateY(-100%); opacity: 0; }
+.nav-name.is-up .nav-name-b { transform: none; opacity: 1; }
 .nav-links { display: flex; gap: .15rem; align-items: center; }
 .nav-links a { display: block; padding: .45rem .75rem; border-radius: 10px; color: var(--muted); text-decoration: none; font-size: .95rem; font-weight: 550; }
 .nav-links a:hover, .nav-links a.active { color: var(--ink); background: var(--canvas); }
@@ -373,15 +378,29 @@ main > section:last-child .section-inner { padding-bottom: clamp(4.5rem, 10vw, 8
 .flow-node { position: relative; flex: 1 1 0; background: var(--node); border: 1.5px solid var(--line); border-radius: 14px; padding: .7rem .85rem; font-weight: 650; font-size: .95rem; line-height: 1.35; box-shadow: var(--lift); }
 .flow-node + .flow-node::before { content: ""; position: absolute; left: -1.75rem; top: 50%; width: 1.75rem; border-top: 2px solid color-mix(in srgb, var(--muted) 60%, transparent); }
 .flow-node + .flow-node::after { content: ""; position: absolute; left: -7px; top: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%; background: var(--node); border: 2px solid var(--muted); }
+/* Transitions live on the .is-in state only, so the faint start state applies instantly (no fade-out at load) */
+.flow-anim:not(.is-in) .flow-node { opacity: .3; }
+.flow-anim.is-in .flow-node { transition: opacity .4s ease-out calc(var(--i) * 260ms + 140ms); }
+.flow-anim .flow-node + .flow-node::before { transform-origin: left center; }
+.flow-anim.is-in .flow-node + .flow-node::before { transition: transform .3s ease-out calc(var(--i) * 260ms - 60ms); }
+.flow-anim:not(.is-in) .flow-node + .flow-node::before { transform: scaleX(0); }
+.flow-anim.is-in .flow-node + .flow-node::after { transition: transform .2s ease-out calc(var(--i) * 260ms + 120ms); }
+.flow-anim.is-in .flow-node { animation: flow-hit .9s ease-out calc(var(--i) * 260ms + 140ms) both; }
+.flow-anim:not(.is-in) .flow-node + .flow-node::after { transform: scale(0); }
+@keyframes flow-hit { 0% { border-color: var(--line); } 25% { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); } 100% { border-color: var(--line); box-shadow: var(--lift); } }
 .flow-kind { display: block; font-size: .78rem; font-weight: 600; color: var(--accent); margin-bottom: .2rem; }
 .flow-source { border-style: dashed; color: var(--muted); font-weight: 500; }
 @media (max-width: 640px) {
   .flow { flex-direction: column; gap: 1.4rem; }
   .flow-node + .flow-node::before { left: 1.4rem; top: -1.4rem; width: 0; height: 1.4rem; border-top: 0; border-left: 2px solid color-mix(in srgb, var(--muted) 60%, transparent); }
   .flow-node + .flow-node::after { left: calc(1.4rem - 5px); top: -7px; }
+  .flow-anim .flow-node + .flow-node::before { transform-origin: center top; }
+  .flow-anim:not(.is-in) .flow-node + .flow-node::before { transform: scaleY(0); }
 }
 /* Longer chains (6+ nodes) always stack: a row would squeeze the node names */
 .flow-long { flex-direction: column; gap: 1.2rem; }
 .flow-long .flow-node { padding: .55rem .85rem; max-width: 380px; }
 .flow-long .flow-node + .flow-node::before { left: 1.4rem; top: -1.2rem; width: 0; height: 1.2rem; border-top: 0; border-left: 2px solid color-mix(in srgb, var(--muted) 60%, transparent); }
 .flow-long .flow-node + .flow-node::after { left: calc(1.4rem - 5px); top: -7px; }
+.flow-anim.flow-long .flow-node + .flow-node::before { transform-origin: center top; }
+.flow-anim.flow-long:not(.is-in) .flow-node + .flow-node::before { transform: scaleY(0); }
