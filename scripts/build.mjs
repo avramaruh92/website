@@ -139,6 +139,12 @@ if (await exists('src/guides/')) {
   }
 }
 for (const g of guides) if (g.builds_on && !guides.some(o => o.slug === g.builds_on)) errors.push(`src/guides/${g.slug}.html: builds_on "${g.builds_on}" is not a built guide`);
+// Glossary links (class "term") must point at an id that exists on the Start here page.
+const startPage = guides.find(g => g.slug === 'n8n-start-here');
+const termIds = new Set(startPage ? [...startPage.body.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]) : []);
+for (const g of guides) for (const [, id] of g.body.matchAll(/class="term" href="\.\.\/n8n-start-here\/#([^"]*)"/g)) {
+  if (!termIds.has(id)) errors.push(`src/guides/${g.slug}.html: glossary link #${id} has no anchor on n8n-start-here`);
+}
 const rank = g => g.order ?? Infinity;
 const START_SLUG = 'n8n-start-here';
 guides.sort((a, b) => rank(a) - rank(b) || b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
